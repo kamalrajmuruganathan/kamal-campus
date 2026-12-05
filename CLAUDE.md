@@ -413,7 +413,7 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   dans `src/theme.js` (claire, bleu glacier, textes ≥ 4,5:1, testé dans `lib/affichage.test.js`) ; `theme(sombre, { palette })`,
   passé par `useTheme` et App.js. Test d'écran `app/e2e/theme.spec.js`.
 
-## 29. Mot de passe oublié (15/11/2026) — sur `upgrade-sdk57`, non publié
+## 29. Mot de passe oublié (15/11/2026) — PUBLIÉ le 05/12/2026 (PR #18, main `6ce7f5a`)
 - Écran `Connexion.js` : lien « Mot de passe oublié ? » → e-mail → `resetPasswordForEmail` → code provisoire (modèle « Reset
   Password » avec `{{ .Token }}`, valable 10 min = « Email OTP expiration » 600 s) → `verifyOtp({type:'recovery'})` puis
   `updateUser({password})` (`AuthContexte.reinitialiserMotDePasse` ; `recuperation` garde l'écran de connexion affiché pendant ce temps,
