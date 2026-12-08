@@ -41,7 +41,7 @@ const jourActivite = (p) => [texte(p.dernierJourValide), texte(p.jourCourant)].s
 const FUSIONNES = new Set(['xp', 'qcmTermines', 'reponsesJustes', 'reponsesTotal', 'sansFautes', 'meilleureSerie',
   'flashcardsRevues', 'flashcardsConnues', 'enigmesResolues', 'meilleureSerieJours', 'xpParMatiere', 'favoris',
   'chapitres', 'historique', 'srs', 'planning', 'erreurs', 'carnet', 'carnetMaitrisees', 'carnetMaitriseesJours',
-  'exosReussis', 'dictees', 'ligue', 'onboardingFait', 'prenom', 'controles', 'examens', 'semaine',
+  'exosReussis', 'dictees', 'ligue', 'onboardingFait', 'prenom', 'controles', 'examens', 'positionnements', 'semaine',
   'defisSemaineReussis', 'vacances', 'epreuves', 'jourCourant', 'xpDuJour', 'serieJours', 'dernierJourValide',
   'semaineXp', 'xpDebutSemaine']);
 
@@ -239,6 +239,15 @@ export function fusionnerProfils(a, b) {
     f.examens = [...examens.values()]
       .sort((x, y) => texte(y.date).localeCompare(texte(x.date)) || texte(y.id).localeCompare(texte(x.id)))
       .slice(0, 30);
+  }
+
+  // Tests de positionnement : union par id, plus récent d'abord, 10 au plus.
+  const positionnements = new Map();
+  for (const p of [...liste(autre.positionnements), ...liste(recent.positionnements)]) if (p && p.id) positionnements.set(p.id, p);
+  if (positionnements.size) {
+    f.positionnements = [...positionnements.values()]
+      .sort((x, y) => texte(y.date).localeCompare(texte(x.date)) || texte(y.id).localeCompare(texte(x.id)))
+      .slice(0, 10);
   }
 
   // Défis de la semaine : compteurs de la semaine (max), récompenses réunies ; total cumulé : max.

@@ -56,7 +56,16 @@ Solution gratuite : envoyer depuis la boîte **kamalcampus.contact@gmail.com**.
 
 Gmail accepte environ 500 envois par jour : largement assez pour démarrer.
 
-## 4. Tester
+## 4. Adresse du site (pour les liens des e-mails)
+
+Authentication → **URL Configuration** :
+- « Site URL » : `https://kamalrajmuruganathan.github.io/kamal-campus/app/` (et non plus l'ancienne adresse Netlify) ;
+- « Redirect URLs » → **Add URL** : la même adresse, puis **Save**.
+
+Si un e-mail contient encore un lien au lieu d'un code, l'appli s'ouvre alors sur « Choisis ton nouveau mot de passe ».
+Un lien expiré ou déjà utilisé affiche « Ce lien a expiré ou a déjà servi » et propose un nouveau code.
+
+## 5. Tester
 
 1. Se déconnecter de l'appli (Ma progression → Se déconnecter).
 2. « Mot de passe oublié ? » → taper l'e-mail d'un compte → « Recevoir un code ».

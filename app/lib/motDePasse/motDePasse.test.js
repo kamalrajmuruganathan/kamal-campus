@@ -2,7 +2,25 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   nettoyerCode, codeValide, emailPlausible, verifierNouveauMotDePasse, traduireErreurRecuperation,
+  analyserLienAuth,
 } from './index.js';
+
+test('lien de l’e-mail : récupération, lien expiré, adresse ordinaire', () => {
+  assert.deepEqual(
+    analyserLienAuth('#access_token=abc&expires_in=3600&refresh_token=r&token_type=bearer&type=recovery'),
+    { recuperation: true, erreur: '' },
+  );
+  // Lien de confirmation d'inscription : pas une récupération.
+  assert.equal(analyserLienAuth('#access_token=abc&type=signup').recuperation, false);
+  assert.equal(analyserLienAuth('#type=recovery').recuperation, false);
+  const expire = analyserLienAuth('#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
+  assert.equal(expire.recuperation, false);
+  assert.match(expire.erreur, /expiré ou a déjà servi/);
+  assert.match(analyserLienAuth('?error=server_error&error_description=Oups').erreur, /ne fonctionne pas/);
+  assert.deepEqual(analyserLienAuth(''), { recuperation: false, erreur: '' });
+  assert.deepEqual(analyserLienAuth('#/chapitre/abc'), { recuperation: false, erreur: '' });
+  assert.equal(analyserLienAuth('#access_token=a%20b&type=recovery').recuperation, true);
+});
 
 test('le code collé avec espaces ou tirets est nettoyé', () => {
   assert.equal(nettoyerCode(' 1234 5678 '), '12345678');

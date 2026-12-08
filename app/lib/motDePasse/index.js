@@ -32,6 +32,32 @@ export function verifierNouveauMotDePasse(mdp, confirmation) {
   return '';
 }
 
+/**
+ * Lit l'adresse ouverte depuis l'e-mail de Supabase (lien « Reset password » au lieu d'un code).
+ * `adresse` : partie après « # » et/ou « ? » (ex. « #access_token=…&type=recovery »).
+ * Renvoie { recuperation: le lien ouvre une session pour changer de mot de passe,
+ *           erreur: message en français si le lien a expiré ou déjà servi, sinon '' }.
+ */
+export function analyserLienAuth(adresse) {
+  const texte = String(adresse || '').replace(/^[#?]/, '').replace(/#/g, '&').replace(/\?/g, '&');
+  const p = {};
+  for (const morceau of texte.split('&')) {
+    const i = morceau.indexOf('=');
+    if (i <= 0) continue;
+    let v = morceau.slice(i + 1).replace(/\+/g, ' ');
+    try { v = decodeURIComponent(v); } catch { /* valeur gardée telle quelle */ }
+    p[morceau.slice(0, i)] = v;
+  }
+  if (p.error || p.error_code) {
+    const code = String(p.error_code || p.error).toLowerCase();
+    const erreur = code.includes('expired') || /expired|invalid/i.test(p.error_description || '')
+      ? 'Ce lien a expiré ou a déjà servi. Demande un nouveau code ci-dessous.'
+      : 'Ce lien ne fonctionne pas. Demande un nouveau code ci-dessous.';
+    return { recuperation: false, erreur };
+  }
+  return { recuperation: p.type === 'recovery' && !!p.access_token, erreur: '' };
+}
+
 /** Traduit les erreurs (en anglais) de Supabase pour le mot de passe oublié. Renvoie '' si inconnue. */
 export function traduireErreurRecuperation(message) {
   const m = String(message || '').toLowerCase();

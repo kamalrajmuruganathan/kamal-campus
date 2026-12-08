@@ -557,6 +557,14 @@ export default function Accueil({ navigation }) {
           <View style={{ height: t.espace.m }} />
           <Carte
             t={t}
+            titre="🧭 Test de positionnement"
+            sousTitre="15 questions sur toute l’année pour savoir par quels chapitres commencer"
+            couleur={t.couleur.succes}
+            onPress={() => navigation.navigate('Positionnement')}
+          />
+          <View style={{ height: t.espace.m }} />
+          <Carte
+            t={t}
             titre={L('card.sujets.t')}
             sousTitre={L('card.sujets.s')}
             couleur={t.couleur.physique}

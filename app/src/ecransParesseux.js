@@ -36,5 +36,7 @@ export { default as MesClasses } from './ecrans/MesClasses';
 export { default as Dictees } from './ecrans/Dictees';
 export { default as Vacances } from './ecrans/Vacances';
 export { default as DefisSemaine } from './ecrans/DefisSemaine';
+export { default as TableauDeBord } from './ecrans/TableauDeBord';
+export { default as Positionnement } from './ecrans/Positionnement';
 /** Rien à précharger sur téléphone : tout est déjà dans l'appli. */
 export function prechargerEcrans() {}

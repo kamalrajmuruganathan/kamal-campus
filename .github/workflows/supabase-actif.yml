@@ -1,13 +1,15 @@
 name: Garder Supabase actif
 
-# Un projet Supabase gratuit se met en pause après 7 jours sans activité : la connexion des élèves ne marche
-# plus tant qu'on ne le relance pas à la main. Cette tâche appelle tous les 2 jours une petite fonction « ping »
-# (outils/sql/statistiques_usage.sql) pour qu'il reste actif. La clé utilisée est la clé PUBLIQUE de l'appli
+# Un projet Supabase gratuit se met en pause quand il est peu utilisé sur 7 jours : la connexion des élèves ne
+# marche plus tant qu'on ne le relance pas à la main (arrivé fin novembre 2026 avec un ping tous les 2 jours).
+# Cette tâche appelle CHAQUE JOUR la fonction « ping » (outils/sql/ping_actif.sql), qui écrit une ligne dans la base.
+# Si Supabase ne répond pas (projet en pause : « Could not resolve host »), la tâche échoue et GitHub envoie un
+# e-mail : il faut alors relancer le projet sur supabase.com (Resume project). La clé utilisée est la clé PUBLIQUE de l'appli
 # (la même que dans app/src/cloud/supabase.js) : elle ne donne accès qu'à ce que les règles RLS autorisent.
 
 on:
   schedule:
-    - cron: '17 6 */2 * *'   # tous les 2 jours, vers 7 h 17 (heure de Paris en hiver)
+    - cron: '17 6 * * *'     # chaque jour, vers 7 h 17 (heure de Paris en hiver)
   workflow_dispatch:
 
 jobs:
@@ -26,5 +28,5 @@ jobs:
             if [ "$reponse" = '"ok"' ]; then exit 0; fi
             sleep 20
           done
-          echo "Supabase n'a pas répondu « ok » : vérifier le projet sur supabase.com (pause ?)."
+          echo "::error::Supabase n'a pas répondu « ok ». Le projet est sans doute en pause : supabase.com → projet → Resume project."
           exit 1

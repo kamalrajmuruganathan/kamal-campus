@@ -38,7 +38,7 @@ import {
   Outils, Formulaires, Sujets, Epreuve, BacBlanc, Profil, Badges, Enigmes,
   LecteurEnigme, LecteurAllumettes, Resolveur, Duel, Ligue, Defi, Defis, Statistiques,
   RecapHebdo, ModeExamen, ExamenSurMesure, Podcast, Annales, Planning, APropos, Amis,
-  Discussion, Controle, Classement, EspaceParent, EspaceEnseignant, MesClasses, Dictees, Vacances, DefisSemaine,
+  Discussion, Controle, Classement, EspaceParent, EspaceEnseignant, MesClasses, Dictees, Vacances, DefisSemaine, TableauDeBord, Positionnement,
 } from './src/ecransParesseux';
 
 // Sur le web, Alert.alert de React Native ne fait rien (fonction vide de react-native-web) :
@@ -186,6 +186,8 @@ function Navigation() {
         <Pile.Screen name="Dictees" component={Dictees} options={{ title: 'Dictées' }} />
         <Pile.Screen name="Vacances" component={Vacances} options={{ title: 'Révisions de vacances' }} />
         <Pile.Screen name="DefisSemaine" component={DefisSemaine} options={{ title: 'Défis de la semaine' }} />
+        <Pile.Screen name="TableauDeBord" component={TableauDeBord} options={{ title: 'Tableau de bord' }} />
+        <Pile.Screen name="Positionnement" component={Positionnement} options={{ title: 'Test de positionnement' }} />
         <Pile.Screen name="Discussion" component={Discussion} options={({ route }) => ({ title: route.params?.pseudo ?? 'Discussion' })} />
       </Pile.Navigator>
       </View>
@@ -195,13 +197,13 @@ function Navigation() {
 }
 
 function PortailAuth() {
-  const { session, chargement, recuperation } = useAuth();
+  const { session, chargement, recuperation, lienRecuperation } = useAuth();
   if (chargement) {
     return <View style={{ flex: 1 }} />;
   }
-  // Pendant « mot de passe oublié », le code ouvre une session : on reste sur l'écran de connexion
-  // jusqu'à ce que le nouveau mot de passe soit enregistré.
-  if (!session || recuperation) {
+  // Pendant « mot de passe oublié », le code (ou le lien de l'e-mail) ouvre une session : on reste sur
+  // l'écran de connexion jusqu'à ce que le nouveau mot de passe soit enregistré.
+  if (!session || recuperation || lienRecuperation) {
     return <Connexion />;
   }
   return (

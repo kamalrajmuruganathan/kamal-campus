@@ -69,3 +69,32 @@ test('mot de passe oublié : code provisoire puis nouveau mot de passe', async (
   expect(maj && JSON.parse(maj.corps).password).toBe('nouveau-mdp');
   expect(erreurs).toEqual([]);
 });
+
+// L'e-mail contient un LIEN (modèle de Supabase non modifié) : l'appli demande le nouveau mot de passe.
+test('lien « Reset password » de l’e-mail : choisir un nouveau mot de passe', async ({ context, page }) => {
+  const journal = [];
+  const erreurs = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  await simulerSupabase(context, journal);
+  await page.goto(`${APPLI}#access_token=jeton-lien&expires_at=4102444800&expires_in=3600&refresh_token=r&token_type=bearer&type=recovery`);
+  await expect(page.getByRole('heading', { name: 'Choisis ton nouveau mot de passe' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/eleve\.test@example\.com/)).toBeVisible();
+  // Le jeton a été retiré de l'adresse.
+  expect(page.url()).not.toContain('jeton-lien');
+  if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/mdp-3-lien.png` });
+  await page.getByLabel('Nouveau mot de passe', { exact: true }).fill('lien-mdp-1');
+  await page.getByLabel('Confirmer le nouveau mot de passe').fill('lien-mdp-1');
+  await page.getByText('Enregistrer mon nouveau mot de passe', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Choisis ton nouveau mot de passe' })).toBeHidden({ timeout: 15_000 });
+  const maj = journal.find((j) => j.methode === 'PUT' && j.chemin.endsWith('/user'));
+  expect(maj && JSON.parse(maj.corps).password).toBe('lien-mdp-1');
+  expect(erreurs).toEqual([]);
+});
+
+test('lien de l’e-mail expiré : message clair et demande d’un nouveau code', async ({ context, page }) => {
+  await simulerSupabase(context, []);
+  await page.goto(`${APPLI}#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired`);
+  await expect(page.getByRole('heading', { name: 'Mot de passe oublié' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Ce lien a expiré ou a déjà servi/)).toBeVisible();
+  await expect(page.getByText('Recevoir un code', { exact: true })).toBeVisible();
+});
