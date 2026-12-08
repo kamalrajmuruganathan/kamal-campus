@@ -20,6 +20,7 @@ import { serieAffichee, dateLocale } from '../../lib/serie';
 import { appliquerNotifications } from '../notifications';
 import { listerVoix } from '../parole';
 import { LANGUES, useLangue } from '../i18n';
+import FormulaireNouveauMotDePasse from '../composants/FormulaireNouveauMotDePasse';
 
 const LANGUES_ORALES = [
   { code: 'en-US', prefixe: 'en', nom: 'Anglais' },
@@ -85,7 +86,9 @@ function Case({ t, valeur, libelle }) {
 export default function Profil({ navigation }) {
   const t = useTheme();
   const { profil, reinitialiser, definirReglages } = useProgression();
-  const { seDeconnecter, utilisateur } = useAuth();
+  const { seDeconnecter, utilisateur, changerMotDePasse } = useAuth();
+  const [changeMdp, setChangeMdp] = useState(false);
+  const [mdpChange, setMdpChange] = useState(false);
   const { L } = useLangue();
 
   const jour = dateLocale(new Date());
@@ -855,6 +858,34 @@ export default function Profil({ navigation }) {
           <Text style={{ color: t.couleur.attenue, fontSize: t.police.minuscule, marginTop: 6, lineHeight: 18 }}>
             Ta progression est synchronisée sur ce compte, sur tous tes appareils.
           </Text>
+          {changeMdp ? (
+            <View style={{ marginTop: t.espace.m }}>
+              <FormulaireNouveauMotDePasse
+                c={{ encre: t.couleur.texte, doux: t.couleur.attenue, trait: t.couleur.trait, bleu: t.couleur.accent, craie: t.couleur.erreur, texteBouton: t.couleur.accentTexte }}
+                onValider={changerMotDePasse}
+                onReussite={() => { setChangeMdp(false); setMdpChange(true); }}
+              />
+              <Pressable onPress={() => setChangeMdp(false)} accessibilityRole="button" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: t.couleur.accent, fontWeight: '700', fontSize: t.police.petite || 14 }}>Annuler</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              onPress={() => { setMdpChange(false); setChangeMdp(true); }}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                st.bouton,
+                { backgroundColor: t.couleur.fond, borderWidth: 1, borderColor: t.couleur.trait, borderRadius: t.rayon.m, marginTop: t.espace.m, opacity: pressed ? 0.7 : 1 },
+              ]}
+            >
+              <Text style={{ color: t.couleur.texte, fontSize: t.police.normale, fontWeight: '650' }}>🔑 Changer mon mot de passe</Text>
+            </Pressable>
+          )}
+          {mdpChange ? (
+            <Text accessibilityLiveRegion="polite" style={{ color: t.couleur.succes, fontSize: t.police.minuscule, marginTop: 8 }}>
+              ✅ Mot de passe changé. Utilise-le pour te connecter sur tes autres appareils.
+            </Text>
+          ) : null}
           <Pressable
             onPress={demanderDeconnexion}
             accessibilityRole="button"

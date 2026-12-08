@@ -11,7 +11,7 @@
  */
 
 import { createContext, useContext, useEffect, useState } from 'react';
-import { supabase } from './supabase';
+import { supabase, LIEN_AUTH, adresseRetour } from './supabase';
 
 const AuthContexte = createContext(null);
 
@@ -29,6 +29,9 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [chargement, setChargement] = useState(true);
   const [recuperation, setRecuperation] = useState(false); // mot de passe oublié en cours
+  // Arrivée par le LIEN de l'e-mail (et non le code) : session ouverte, nouveau mot de passe à choisir.
+  const [lienRecuperation, setLienRecuperation] = useState(LIEN_AUTH.recuperation);
+  const erreurLien = LIEN_AUTH.erreur;
 
   useEffect(() => {
     let actif = true;
@@ -56,7 +59,9 @@ export function AuthProvider({ children }) {
       }
     });
 
-    const { data: abo } = supabase.auth.onAuthStateChange((_evenement, s) => {
+    const { data: abo } = supabase.auth.onAuthStateChange((evenement, s) => {
+      if (evenement === 'PASSWORD_RECOVERY') setLienRecuperation(true);
+      if (evenement === 'SIGNED_OUT') setLienRecuperation(false);
       setSession(s ?? null);
     });
 
@@ -77,7 +82,25 @@ export function AuthProvider({ children }) {
   // ── Mot de passe oublié ──────────────────────────────────────────────────
   // 1. Supabase envoie un code provisoire par e-mail (modèle « Reset password », valable 10 min).
   //    Pas d'erreur si l'adresse est inconnue : on ne révèle pas qui a un compte.
-  const envoyerCodeOubli = (email) => supabase.auth.resetPasswordForEmail(email);
+  //    Si le modèle d'e-mail contient un lien (pas de code), il ramène sur cette page (si l'adresse est
+  //    autorisée dans Supabase, sinon sur l'URL du site).
+  const envoyerCodeOubli = (email) => {
+    const retour = adresseRetour();
+    return supabase.auth.resetPasswordForEmail(email, retour ? { redirectTo: retour } : undefined);
+  };
+
+  // Changer le mot de passe d'une session ouverte (Ma progression, ou arrivée par le lien de l'e-mail).
+  const changerMotDePasse = async (nouveau) => {
+    const { error } = await supabase.auth.updateUser({ password: nouveau });
+    if (!error) setLienRecuperation(false);
+    return { error: error ?? null };
+  };
+
+  // Lien de l'e-mail : l'élève préfère ne pas changer son mot de passe → on referme la session.
+  const abandonnerLienRecuperation = async () => {
+    setLienRecuperation(false);
+    try { await supabase.auth.signOut(); } catch {}
+  };
 
   // 2. Le code ouvre une session ; on change aussitôt le mot de passe. Pendant ce temps, `recuperation`
   //    garde l'écran de connexion affiché (sinon l'appli s'ouvrirait avant le nouveau mot de passe).
@@ -110,6 +133,10 @@ export function AuthProvider({ children }) {
         envoyerCodeOubli,
         reinitialiserMotDePasse,
         recuperation,
+        lienRecuperation,
+        erreurLien,
+        changerMotDePasse,
+        abandonnerLienRecuperation,
       }}
     >
       {children}

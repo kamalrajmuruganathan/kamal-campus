@@ -15,6 +15,7 @@ import {
   nettoyerCode, codeValide, emailPlausible, verifierNouveauMotDePasse, traduireErreurRecuperation,
   VALIDITE_MINUTES, DELAI_RENVOI_S, MDP_MIN,
 } from '../../lib/motDePasse';
+import FormulaireNouveauMotDePasse from '../composants/FormulaireNouveauMotDePasse';
 
 const PALETTE = {
   clair: { fond: '#f6f4ec', carte: '#fffdf8', encre: '#16243a', doux: '#4a5a70', trait: '#dcd8c9', bleu: '#1d67db', craie: '#ff6b45' },
@@ -36,12 +37,16 @@ function traduireErreur(msg) {
 }
 
 export default function Connexion() {
-  const { sInscrire, seConnecter, envoyerCodeOubli, reinitialiserMotDePasse } = useAuth();
+  const {
+    sInscrire, seConnecter, envoyerCodeOubli, reinitialiserMotDePasse,
+    session, lienRecuperation, erreurLien, changerMotDePasse: enregistrerNouveauMdp, abandonnerLienRecuperation,
+  } = useAuth();
   const sombre = useColorScheme() === 'dark';
   const c = sombre ? PALETTE.sombre : PALETTE.clair;
 
   // 'connexion' | 'inscription' | 'oubli' (demander un code) | 'code' (code + nouveau mot de passe)
-  const [mode, setMode] = useState('connexion');
+  // Lien de l'e-mail expiré : on ouvre directement « Mot de passe oublié » avec le message.
+  const [mode, setMode] = useState(erreurLien ? 'oubli' : 'connexion');
   const [email, setEmail] = useState('');
   const [mdp, setMdp] = useState('');
   const [code, setCode] = useState('');
@@ -49,7 +54,7 @@ export default function Connexion() {
   const [confirmation, setConfirmation] = useState('');
   const [attente, setAttente] = useState(0); // secondes avant de pouvoir renvoyer un code
   const [enCours, setEnCours] = useState(false);
-  const [erreur, setErreur] = useState('');
+  const [erreur, setErreur] = useState(erreurLien || '');
   const [info, setInfo] = useState('');
   const refMdp = useRef(null);
 
@@ -161,6 +166,39 @@ export default function Connexion() {
     : 'Connecte-toi pour retrouver ta progression sur tous tes écrans.';
   if (oubli) sousTitre = `Indique l’e-mail de ton compte : tu recevras un code provisoire, valable ${VALIDITE_MINUTES} minutes, pour choisir un nouveau mot de passe.`;
   if (etapeCode) sousTitre = 'Tape le code reçu par e-mail, puis choisis ton nouveau mot de passe.';
+
+  // Arrivée par le lien « Reset password » de l'e-mail : la session est ouverte, il reste à choisir
+  // le nouveau mot de passe.
+  if (lienRecuperation && session) {
+    return (
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.fond }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }} keyboardShouldPersistTaps="handled">
+          <View role="main" style={{ alignSelf: 'center', width: '100%', maxWidth: 420 }}>
+            <View style={{ alignItems: 'center', marginBottom: 24 }}>
+              <View style={{ width: 56, height: 56, borderRadius: 15, backgroundColor: c.bleu, alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
+                <Text aria-hidden style={{ color: '#fff', fontSize: 26, fontWeight: '900' }}>K</Text>
+              </View>
+              <Text accessibilityRole="header" aria-level={1} style={{ fontSize: 24, fontWeight: '800', color: c.encre, textAlign: 'center' }}>
+                Choisis ton nouveau mot de passe
+              </Text>
+              <Text style={{ fontSize: 14, color: c.doux, textAlign: 'center', marginTop: 8, lineHeight: 20 }}>
+                {session.user?.email ? `Compte : ${session.user.email}` : 'Lien reçu par e-mail : il reste à choisir ton nouveau mot de passe.'}
+              </Text>
+            </View>
+            <View style={{ backgroundColor: c.carte, borderRadius: 18, borderWidth: 1, borderColor: c.trait, padding: 18 }}>
+              <FormulaireNouveauMotDePasse
+                c={{ ...c, texteBouton: sombre ? '#0d1725' : '#fff' }}
+                onValider={enregistrerNouveauMdp}
+              />
+            </View>
+            <View style={{ marginTop: 8 }}>
+              <Lien onPress={abandonnerLienRecuperation}>Annuler et revenir à la connexion</Lien>
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    );
+  }
 
   let titreBouton = inscription ? 'Créer mon compte' : 'Se connecter';
   let action = valider;

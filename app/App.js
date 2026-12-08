@@ -195,13 +195,13 @@ function Navigation() {
 }
 
 function PortailAuth() {
-  const { session, chargement, recuperation } = useAuth();
+  const { session, chargement, recuperation, lienRecuperation } = useAuth();
   if (chargement) {
     return <View style={{ flex: 1 }} />;
   }
-  // Pendant « mot de passe oublié », le code ouvre une session : on reste sur l'écran de connexion
-  // jusqu'à ce que le nouveau mot de passe soit enregistré.
-  if (!session || recuperation) {
+  // Pendant « mot de passe oublié », le code (ou le lien de l'e-mail) ouvre une session : on reste sur
+  // l'écran de connexion jusqu'à ce que le nouveau mot de passe soit enregistré.
+  if (!session || recuperation || lienRecuperation) {
     return <Connexion />;
   }
   return (
