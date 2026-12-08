@@ -2773,11 +2773,11 @@ def gen_T_ondes():
         L.add("application" if Lv != 105 else "probleme", "niveau-sonore", (f"Lors d'un concert, le niveau sonore atteint ${Lv}\\ \\mathrm{{dB}}$ près des enceintes." if Lv == 105 else f"Un niveau d'intensité sonore vaut ${Lv}\\ \\mathrm{{dB}}$.") + " Calculer l'intensité sonore correspondante." + I0TXT,
               [f"$I = I_0 \\times 10^{{L/10}} = 1{{,}}0\\times 10^{{-12}} \\times 10^{{{ex(Lv / 10)}}} = {val(I, WM2, 2)}$."] + (["Un tel niveau, prolongé, endommage l'oreille : les protections auditives sont indispensables."] if Lv == 105 else []),
               f"$I \\approx {val(I, WM2, 2)}$")
-    L.add("intermediaire", "niveau-sonore", "Une tondeuse produit un niveau de $80\\ \\mathrm{dB}$ à quelques mètres. Quel niveau produisent deux tondeuses identiques fonctionnant au même endroit ?",
+    L.add("intermediaire", "plusieurs-sources", "Une tondeuse produit un niveau de $80\\ \\mathrm{dB}$ à quelques mètres. Quel niveau produisent deux tondeuses identiques fonctionnant au même endroit ?",
           ["Les intensités s'ajoutent : $I_{\\text{tot}} = 2I$.", "$L' = 10\\log\\left(\\dfrac{2I}{I_0}\\right) = L + 10\\log 2 = 80 + 3{,}0 = 83\\ \\mathrm{dB}$ : le niveau ne double pas."], "$83\\ \\mathrm{dB}$")
-    L.add("intermediaire", "niveau-sonore", "Dans un atelier, une machine produit $75\\ \\mathrm{dB}$. Quel est le niveau quand dix machines identiques fonctionnent ensemble ?",
+    L.add("intermediaire", "plusieurs-sources", "Dans un atelier, une machine produit $75\\ \\mathrm{dB}$. Quel est le niveau quand dix machines identiques fonctionnent ensemble ?",
           ["Intensité multipliée par 10 : $L' = L + 10\\log 10 = 75 + 10 = 85\\ \\mathrm{dB}$."], "$85\\ \\mathrm{dB}$")
-    L.add("approfondissement", "niveau-sonore", "Un violon produit $60\\ \\mathrm{dB}$ à l'endroit où se trouve un auditeur. Combien de violons identiques faut-il pour atteindre $70\\ \\mathrm{dB}$ ?",
+    L.add("approfondissement", "plusieurs-sources", "Un violon produit $60\\ \\mathrm{dB}$ à l'endroit où se trouve un auditeur. Combien de violons identiques faut-il pour atteindre $70\\ \\mathrm{dB}$ ?",
           ["Gagner $10\\ \\mathrm{dB}$ revient à multiplier l'intensité par 10.", "Il faut donc 10 violons."], "10 violons")
     L.add("approfondissement", "niveau-sonore", "Par quel facteur l'intensité sonore est-elle multipliée quand le niveau passe de $80\\ \\mathrm{dB}$ à $100\\ \\mathrm{dB}$ ?",
           ["$L_2 - L_1 = 10\\log\\left(\\dfrac{I_2}{I_1}\\right) = 20\\ \\mathrm{dB}$, donc $\\dfrac{I_2}{I_1} = 10^{2} = 100$."], "Par 100")
