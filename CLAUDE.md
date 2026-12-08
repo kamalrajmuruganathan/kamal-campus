@@ -421,3 +421,27 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
 - « Confirm email » est désactivé dans Supabase (les 2 comptes ont été confirmés à la création).
 - **À faire par Kamal** (guide `docs/guide-mot-de-passe-oublie.md`) : OTP 600 s, modèle d'e-mail en français, et **SMTP personnalisé**
   (Gmail kamalcampus.contact@gmail.com + mot de passe d'application) : le SMTP par défaut de Supabase n'envoie qu'aux membres de l'équipe.
+
+## 30. Chantiers du 08/12/2026 — sur `upgrade-sdk57`, non publiés (SQL déjà appliqués par Claude)
+- **Pause Supabase (fin nov.)** : projet en pause → « Load failed » partout (connexion, synchro, mot de passe oublié). Relancé le 05/12
+  (`restore_project`). Cause : l'ancien ping (`select 'ok'`, tous les 2 jours) ne comptait pas comme activité.
+  `outils/sql/ping_actif.sql` (APPLIQUÉ) : `ping()` écrit dans `public.battement` ; `supabase-actif.yml` tourne **chaque jour**
+  (actif seulement une fois sur `main`) et échoue visiblement (e-mail GitHub) si Supabase ne répond plus.
+- **Mot de passe** : si l'e-mail contient un LIEN (modèle Supabase non modifié), l'appli ouvre « Choisis ton nouveau mot de passe »
+  (`LIEN_AUTH` lu dans `cloud/supabase.js` avant `createClient`, `analyserLienAuth` dans `lib/motDePasse`, `lienRecuperation`
+  dans AuthContexte) ; lien expiré → message + « Mot de passe oublié ». `redirectTo` = page actuelle. Ma progression → Compte →
+  « 🔑 Changer mon mot de passe » (`composants/FormulaireNouveauMotDePasse.js`).
+  Au 06/12, l'e-mail reçu par Kamal contenait encore un lien : **réglages Supabase toujours à faire par Kamal** (modèle avec
+  `{{ .Token }}`, OTP 600 s, Site URL = github.io/…/app/, SMTP Gmail) — guide `docs/guide-mot-de-passe-oublie.md`.
+- **Tableau de bord** (`outils/sql/tableau_de_bord.sql`, APPLIQUÉ) : table `administrateurs` (compte kamalraj_28 seulement),
+  RPC `est_administrateur()`, `tableau_de_bord()` (totaux : comptes, visites 30 j, écrans, chapitres, signalements, amis/défis/
+  classes, dernier ping). Écran `TableauDeBord.js`, bouton dans Ma progression visible seulement pour l'administrateur.
+  Constat du 08/12 : `stats_usage` vide et profils non mis à jour depuis le 05/10 = personne n'a utilisé l'appli connecté
+  (synchro testée en SQL : elle marche).
+- **Test de positionnement** (`lib/positionnement` + tests, `Positionnement.js`, carte « 🧭 » sur l'accueil) : ~15 QCM répartis
+  sur tous les chapitres de l'année (ordre du programme), « Je ne sais pas », bilan acquis / fragile / à travailler, chapitres
+  prioritaires cliquables. Historique `profil.positionnements` (10 max, fusionné dans `cloud/fusion.js`).
+- Terminale ondes : notion « plusieurs-sources » → tous les chapitres ont ≥ 6 notions (§ 8 « 1 ou 2 notions » est réglé).
+- Autocorrection : 70,9 % auto + 24,3 % grilles d'idées ; les 4,8 % restants (2 325) sont surtout des réponses ouvertes
+  (« Exemple : », productions libres, démonstrations, code) : peu convertibles.
+- Contrôles : `npm test` 1 257 OK ; e2e 22/22 (nouveaux : changer-mot-de-passe, tableau-de-bord, positionnement, lien e-mail).
