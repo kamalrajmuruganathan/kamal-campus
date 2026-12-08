@@ -21,6 +21,7 @@ import { appliquerNotifications } from '../notifications';
 import { listerVoix } from '../parole';
 import { LANGUES, useLangue } from '../i18n';
 import FormulaireNouveauMotDePasse from '../composants/FormulaireNouveauMotDePasse';
+import { estAdministrateur } from '../cloud/administration';
 
 const LANGUES_ORALES = [
   { code: 'en-US', prefixe: 'en', nom: 'Anglais' },
@@ -89,6 +90,12 @@ export default function Profil({ navigation }) {
   const { seDeconnecter, utilisateur, changerMotDePasse } = useAuth();
   const [changeMdp, setChangeMdp] = useState(false);
   const [mdpChange, setMdpChange] = useState(false);
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    let vivant = true;
+    estAdministrateur().then((ok) => { if (vivant) setAdmin(ok); });
+    return () => { vivant = false; };
+  }, []);
   const { L } = useLangue();
 
   const jour = dateLocale(new Date());
@@ -858,6 +865,18 @@ export default function Profil({ navigation }) {
           <Text style={{ color: t.couleur.attenue, fontSize: t.police.minuscule, marginTop: 6, lineHeight: 18 }}>
             Ta progression est synchronisée sur ce compte, sur tous tes appareils.
           </Text>
+          {admin ? (
+            <Pressable
+              onPress={() => navigation.navigate('TableauDeBord')}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                st.bouton,
+                { backgroundColor: t.couleur.accent, borderRadius: t.rayon.m, marginTop: t.espace.m, opacity: pressed ? 0.7 : 1 },
+              ]}
+            >
+              <Text style={{ color: t.couleur.accentTexte, fontSize: t.police.normale, fontWeight: '700' }}>📊 Tableau de bord (administrateur)</Text>
+            </Pressable>
+          ) : null}
           {changeMdp ? (
             <View style={{ marginTop: t.espace.m }}>
               <FormulaireNouveauMotDePasse
