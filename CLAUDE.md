@@ -422,7 +422,7 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
 - **À faire par Kamal** (guide `docs/guide-mot-de-passe-oublie.md`) : OTP 600 s, modèle d'e-mail en français, et **SMTP personnalisé**
   (Gmail kamalcampus.contact@gmail.com + mot de passe d'application) : le SMTP par défaut de Supabase n'envoie qu'aux membres de l'équipe.
 
-## 30. Chantiers du 08/12/2026 — sur `upgrade-sdk57`, non publiés (SQL déjà appliqués par Claude)
+## 30. Chantiers du 08/12/2026 — PUBLIÉS le 08/12/2026 (PR #19, main `cdfa20c`, SQL appliqués par Claude)
 - **Pause Supabase (fin nov.)** : projet en pause → « Load failed » partout (connexion, synchro, mot de passe oublié). Relancé le 05/12
   (`restore_project`). Cause : l'ancien ping (`select 'ok'`, tous les 2 jours) ne comptait pas comme activité.
   `outils/sql/ping_actif.sql` (APPLIQUÉ) : `ping()` écrit dans `public.battement` ; `supabase-actif.yml` tourne **chaque jour**
