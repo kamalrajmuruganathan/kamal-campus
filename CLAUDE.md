@@ -476,5 +476,7 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   « Pas de faute », correction + règle + astuce, « Écouter » au CP/CE1, XP (2 par bonne réponse, +5 si 10/10), entraînement par règle,
   « Signaler une erreur » (`orthographe/<règle>`, `exo:<id>`). Données : `public/donnees/orthographe.json` (web) /
   `donnees-natif/orthographe.js`, créés par `npm run preparer`. Test d'écran `app/e2e/orthographe.spec.js` ; écran ajouté au balayage.
+- Relu par 3 relecteurs indépendants puis par Claude (≈ 35 phrases corrigées : ambiguïtés, hors règle, tolérances de 1976 sur vu + infinitif
+  → seules les fautes sur « fait » + infinitif sont comptées). Balayage des 44 écrans : 0 erreur.
 - Compteur hebdomadaire `semaine.compteurs.orthographe` déjà tenu, mais pas (encore) de défi de la semaine associé : ajouter une entrée
   au CATALOGUE de `lib/defisSemaine` changerait le tirage des défis de la semaine en cours pour tout le monde.
