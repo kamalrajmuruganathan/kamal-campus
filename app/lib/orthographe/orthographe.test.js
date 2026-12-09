@@ -4,13 +4,15 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   decouper, coeur, corriger, juger, localiserFaute, verifierPhrase, PAS_DE_FAUTE, rangNiveau, reglesDuNiveau,
   planDuJour, choisirPhrase, noter, etatVide, statutRegle, xpSerie, resume, fusionnerOrthographe, idsRecents,
-  SERIE_MAITRISE, RAPPELS, terminerSerie,
+  SERIE_MAITRISE, RAPPELS, terminerSerie, jugerSelection, localiserFautes, fautesDe, choisirDifficulte, difficulteDe,
+  reglesACharger, DIFFICULTES,
 } from './index.js';
 
 const ORTHO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'orthographe');
@@ -34,7 +36,7 @@ test('correction : un mot, plusieurs mots, suppression, ponctuation conservée',
 });
 
 test('rang : obligatoire quand le mot fautif apparaît plusieurs fois', () => {
-  const p = { id: 'a-a-01', texte: 'Il a rendez-vous a midi.', faute: { mot: 'a', correction: 'à' }, explication: 'x' };
+  const p = { id: 'a-a-01', difficulte: 'debutant', texte: 'Il a rendez-vous a midi.', faute: { mot: 'a', correction: 'à' }, explication: 'x' };
   assert.equal(localiserFaute(p), null);
   assert.ok(verifierPhrase(p).some((x) => /plusieurs fois/.test(x)));
   const q = { ...p, faute: { ...p.faute, rang: 3 } };
@@ -55,7 +57,10 @@ test('jugement : mot fautif touché, autre mot, « Pas de faute »', () => {
 });
 
 test('vérificateur : refuse les phrases mal formées', () => {
-  const base = { id: 'a-a-01', texte: 'Léo à un vélo.', faute: { mot: 'à', correction: 'a' }, explication: 'x' };
+  const base = { id: 'a-a-01', difficulte: 'debutant', texte: 'Léo à un vélo.', faute: { mot: 'à', correction: 'a' }, explication: 'x' };
+  assert.deepEqual(verifierPhrase({ ...base, id: 'a-a-02017' }, 'a-a'), []);
+  assert.ok(verifierPhrase({ ...base, difficulte: undefined }, 'a-a').length);
+  assert.ok(verifierPhrase({ ...base, id: 'a-a-b2' }, 'a-a').length);
   assert.deepEqual(verifierPhrase(base, 'a-a'), []);
   assert.ok(verifierPhrase({ ...base, texte: 'Léo à un vélo' }).length);
   assert.ok(verifierPhrase({ ...base, explication: '' }).length);
@@ -192,37 +197,92 @@ test('synchronisation : commutative, associative, idempotente, sans perte', () =
   assert.equal(f(null, undefined), undefined);
 });
 
+test('expert : plusieurs fautes (correction, jugement, vérificateur)', () => {
+  const p = {
+    id: 'accord-gn-04001', difficulte: 'expert', texte: 'Les petit chat de ma voisine dorme au soleil.',
+    fautes: [{ mot: 'petit', correction: 'petits' }, { mot: 'dorme', correction: 'dorment', regle: 'verbe-il-ils' }],
+    explication: 'x',
+  };
+  assert.deepEqual(verifierPhrase(p, 'accord-gn'), []);
+  assert.equal(corriger(p), 'Les petits chat de ma voisine dorment au soleil.');
+  assert.deepEqual(localiserFautes(p).map((z) => [z.debut, z.fin]), [[1, 1], [6, 6]]);
+  assert.deepEqual(jugerSelection(p, [1, 6]), { juste: true, trouvees: [true, true], enTrop: [] });
+  assert.deepEqual(jugerSelection(p, [6]), { juste: false, trouvees: [false, true], enTrop: [] });
+  assert.deepEqual(jugerSelection(p, [1, 6, 2]), { juste: false, trouvees: [true, true], enTrop: [2] });
+  assert.equal(jugerSelection(p, []).juste, false);
+  assert.equal(juger(p, 1), false); // plusieurs fautes : un seul mot ne suffit pas
+  // Phrase juste en mode expert : aucun mot touché.
+  const j = { texte: 'Les chats dorment.', faute: null };
+  assert.equal(jugerSelection(j, []).juste, true);
+  assert.deepEqual(jugerSelection(j, [0]), { juste: false, trouvees: [], enTrop: [0] });
+  // Une phrase à une faute se juge aussi en mode expert.
+  const u = { texte: 'Léo à un vélo.', faute: { mot: 'à', correction: 'a' } };
+  assert.equal(jugerSelection(u, [1]).juste, true);
+  assert.equal(fautesDe(u).length, 1);
+  // Refus : plusieurs fautes hors expert, une seule faute dans « fautes », chevauchement, faute + fautes.
+  assert.ok(verifierPhrase({ ...p, difficulte: 'intermediaire' }, 'accord-gn').some((x) => /expert/.test(x)));
+  assert.ok(verifierPhrase({ ...p, fautes: [p.fautes[0]] }, 'accord-gn').length);
+  assert.ok(verifierPhrase({ ...p, fautes: [{ mot: 'petit chat', correction: 'petits chats' }, { mot: 'chat', correction: 'chats' }] }, 'accord-gn').length);
+  assert.ok(verifierPhrase({ ...p, faute: null }, 'accord-gn').length);
+});
+
+test('niveau choisi : filtre des phrases, XP, synchronisation', () => {
+  const ph = { r1: [
+    { id: 'r1-01', difficulte: 'debutant', texte: 'A.', faute: null },
+    { id: 'r1-02', difficulte: 'expert', texte: 'B.', faute: null },
+  ] };
+  const regles = [{ id: 'r1', niveau: 'cp' }];
+  for (let i = 0; i < 10; i++) {
+    const p = choisirPhrase({ etat: etatVide(), regles, phrasesParRegle: ph, niveau: 'cp', jour: '2026-12-10', difficulte: 'expert', alea: alea(i + 1) });
+    assert.equal(p.id, 'r1-02');
+  }
+  assert.equal(choisirPhrase({ etat: etatVide(), regles, phrasesParRegle: ph, niveau: 'cp', jour: '2026-12-10', difficulte: 'intermediaire' }), null);
+  assert.equal(xpSerie(10, 10, 'expert'), 45);
+  assert.equal(xpSerie(5, 10, 'intermediaire'), 15);
+  assert.equal(difficulteDe(etatVide()), 'debutant');
+  const a = choisirDifficulte(etatVide(), 'expert', 100);
+  const b = choisirDifficulte(etatVide(), 'intermediaire', 200);
+  assert.equal(difficulteDe(a), 'expert');
+  assert.equal(difficulteDe(fusionnerOrthographe(a, b)), 'intermediaire');
+  assert.deepEqual(fusionnerOrthographe(a, b), fusionnerOrthographe(b, a));
+  assert.equal(choisirDifficulte(a, 'n-importe-quoi'), a);
+  assert.deepEqual(DIFFICULTES, ['debutant', 'intermediaire', 'expert']);
+});
+
+test('règles à charger : règle imposée, règles en cours et à revoir, sinon un échantillon', () => {
+  const jour = '2026-12-09';
+  assert.deepEqual(reglesACharger({ etat: etatVide(), regles: REGLES, niveau: 'ce2', jour, regleId: 'r4' }), ['r4']);
+  assert.deepEqual(reglesACharger({ etat: etatVide(), regles: REGLES, niveau: 'ce2', jour }), ['r1', 'r2', 'r3']);
+  let e = etatVide();
+  for (const r of REGLES) for (let i = 0; i < 5; i++) e = noter(e, { regleId: r.id, phraseId: `${r.id}-0${i + 1}`, juste: true, jour, maintenant: i });
+  const ech = reglesACharger({ etat: e, regles: REGLES, niveau: 'ce2', jour, max: 2, alea: alea(5) });
+  assert.equal(ech.length, 2);
+  assert.equal(new Set(ech).size, 2);
+});
+
 // ─── Les données ─────────────────────────────────────────────────────────────────
 
-test('données : règles et phrases valides (1 000 phrases environ, 40 à 75 % avec une faute par règle)', { skip: !existsSync(join(ORTHO, 'phrases')) }, () => {
+test('données : le vérificateur ne trouve aucun problème ; la bonne réponse de chaque phrase est acceptée', { skip: !existsSync(join(ORTHO, 'phrases')) }, () => {
+  const script = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'scripts', 'verifier-orthographe.mjs');
+  const r = spawnSync(process.execPath, [script], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
   const { regles } = JSON.parse(readFileSync(join(ORTHO, 'regles.json'), 'utf8'));
-  assert.ok(regles.length >= 50, `${regles.length} règles`);
-  const fichiers = new Set(readdirSync(join(ORTHO, 'phrases')).filter((f) => f.endsWith('.json')));
-  const problemes = [];
-  const ids = new Set();
-  const textes = new Set();
   let total = 0;
-  for (const r of regles) {
-    if (!fichiers.has(`${r.id}.json`)) { problemes.push(`${r.id} : pas de fichier de phrases`); continue; }
-    const { phrases } = JSON.parse(readFileSync(join(ORTHO, 'phrases', `${r.id}.json`), 'utf8'));
-    if (phrases.length < 18) problemes.push(`${r.id} : ${phrases.length} phrases`);
-    const part = phrases.filter((p) => p.faute).length / phrases.length;
-    if (part < 0.4 || part > 0.75) problemes.push(`${r.id} : ${Math.round(part * 100)} % de phrases avec faute`);
-    for (const p of phrases) {
-      total++;
-      for (const pb of verifierPhrase(p, r.id)) problemes.push(`${p.id} : ${pb}`);
-      if (ids.has(p.id)) problemes.push(`${p.id} : identifiant en double`);
-      ids.add(p.id);
-      const t = p.texte.toLowerCase();
-      if (textes.has(t)) problemes.push(`${p.id} : phrase en double`);
-      textes.add(t);
-      // La phrase corrigée ne contient plus la forme fautive à cet endroit, et la bonne réponse est acceptée.
-      const pos = localiserFaute(p);
-      if (p.faute) assert.equal(juger(p, pos.debut), true, p.id);
-      else assert.equal(juger(p, PAS_DE_FAUTE), true, p.id);
+  for (const regle of regles) {
+    const d = join(ORTHO, 'phrases', regle.id);
+    if (!existsSync(d) || !statSync(d).isDirectory()) continue;
+    for (const f of readdirSync(d).filter((x) => x.endsWith('.json'))) {
+      for (const p of JSON.parse(readFileSync(join(d, f), 'utf8')).phrases) {
+        total++;
+        const zones = localiserFautes(p);
+        assert.ok(zones, p.id);
+        // Expert : toucher un mot de chaque faute est juste ; débutant / intermédiaire : toucher la faute (ou « Pas de faute »).
+        assert.equal(jugerSelection(p, zones.map((z) => z.debut)).juste, true, p.id);
+        if (p.difficulte !== 'expert') assert.equal(juger(p, zones.length ? zones[0].debut : PAS_DE_FAUTE), true, p.id);
+        if (zones.length) assert.notEqual(corriger(p), p.texte, p.id);
+      }
     }
   }
-  assert.deepEqual(problemes.slice(0, 30), []);
   assert.ok(total >= 990, `${total} phrases seulement`);
 });
 

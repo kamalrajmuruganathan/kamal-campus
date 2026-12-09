@@ -805,32 +805,51 @@ if (existsSync(DICTEES_DIR)) {
 }
 
 // ─────────────────────── chasse aux fautes (orthographe/) ───────────────────────
-// Un seul paquet { regles, phrases: { <règle>: [...] } } : public/donnees/orthographe.json (web, chargé
-// à l'ouverture de l'écran) et donnees-natif/orthographe.js (téléphone). Phrases invalides écartées
-// (le vérificateur app/scripts/verifier-orthographe.mjs doit être à 0 problème).
+// orthographe/regles.json + orthographe/phrases/<règle>/<lot>.json → un fichier par règle et par niveau,
+// chargé à la demande (50 000 phrases ne tiennent pas dans un seul fichier pour un téléphone) :
+//   web   : public/donnees/orthographe/index.json ({ regles, compte }) et <règle>.<niveau>.json ([phrases])
+//   natif : donnees-natif/orthographe/index.js, <règle>.<niveau>.js et carte.js (require à la demande)
+// Phrases invalides écartées (le vérificateur app/scripts/verifier-orthographe.mjs doit être à 0 problème).
 const ORTHO_DIR = join(RACINE_APP, '..', 'orthographe');
 if (existsSync(join(ORTHO_DIR, 'regles.json'))) {
-  const { verifierPhrase } = await import('../lib/orthographe/index.js');
+  const { verifierPhrase, DIFFICULTES } = await import('../lib/orthographe/index.js');
   const { regles } = JSON.parse(readFileSync(join(ORTHO_DIR, 'regles.json'), 'utf8'));
-  const phrases = {};
+  const destWeb = join(DONNEES, 'orthographe');
+  const destNatif = join(DONNEES_NATIF, 'orthographe');
+  for (const d of [destWeb, destNatif]) { rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true }); }
+  const compte = {};
+  const carte = [];
   let nb = 0;
   for (const r of regles) {
-    const f = join(ORTHO_DIR, 'phrases', `${r.id}.json`);
-    if (!existsSync(f)) { console.warn(`  ⚠️  chasse aux fautes : pas de phrases pour ${r.id}`); continue; }
-    try {
-      const liste = (JSON.parse(readFileSync(f, 'utf8')).phrases ?? []).filter((p) => {
-        const pb = verifierPhrase(p, r.id);
-        if (pb.length) console.warn(`  ⚠️  ${p.id} écartée : ${pb[0]}`);
-        return !pb.length;
-      });
-      phrases[r.id] = liste.map(({ id, texte, faute, explication }) => ({ id, texte, faute, explication }));
-      nb += liste.length;
-    } catch { console.warn(`  ⚠️  phrases illisibles : ${r.id}`); }
+    const dossierRegle = join(ORTHO_DIR, 'phrases', r.id);
+    if (!existsSync(dossierRegle)) { console.warn(`  ⚠️  chasse aux fautes : pas de phrases pour ${r.id}`); continue; }
+    const toutes = [];
+    for (const f of readdirSync(dossierRegle).filter((x) => x.endsWith('.json')).sort()) {
+      try {
+        for (const p of JSON.parse(readFileSync(join(dossierRegle, f), 'utf8')).phrases ?? []) {
+          const pb = verifierPhrase(p, r.id);
+          if (pb.length) { console.warn(`  ⚠️  ${p.id} écartée : ${pb[0]}`); continue; }
+          const { id, difficulte, texte, explication } = p;
+          toutes.push('fautes' in p ? { id, difficulte, texte, fautes: p.fautes, explication } : { id, difficulte, texte, faute: p.faute, explication });
+        }
+      } catch { console.warn(`  ⚠️  phrases illisibles : ${r.id}/${f}`); }
+    }
+    compte[r.id] = {};
+    for (const niv of DIFFICULTES) {
+      const liste = toutes.filter((p) => p.difficulte === niv);
+      compte[r.id][niv] = liste.length;
+      if (!liste.length) continue;
+      writeFileSync(join(destWeb, `${r.id}.${niv}.json`), JSON.stringify(liste));
+      writeFileSync(join(destNatif, `${r.id}.${niv}.js`), moduleNatif(liste));
+      carte.push(`  ${JSON.stringify(`${r.id}.${niv}`)}: () => require(${JSON.stringify(`./${r.id}.${niv}.js`)}),`);
+    }
+    nb += toutes.length;
   }
-  const paquet = { regles, phrases };
-  writeFileSync(join(DONNEES, 'orthographe.json'), JSON.stringify(paquet));
-  writeFileSync(join(DONNEES_NATIF, 'orthographe.js'), moduleNatif(paquet));
-  console.log(`✓ chasse aux fautes : ${regles.length} règles, ${nb} phrases → public/donnees/orthographe.json`);
+  const index = { regles, compte };
+  writeFileSync(join(destWeb, 'index.json'), JSON.stringify(index));
+  writeFileSync(join(destNatif, 'index.js'), moduleNatif(index));
+  writeFileSync(join(destNatif, 'carte.js'), `// Fichier genere par scripts/generer-index.mjs (ne pas modifier)\nmodule.exports = {\n${carte.join('\n')}\n};\n`);
+  console.log(`✓ chasse aux fautes : ${regles.length} règles, ${nb} phrases → public/donnees/orthographe/`);
 }
 
 const nonRelus = chapitres.filter((c) => !estRelu(c)).length;

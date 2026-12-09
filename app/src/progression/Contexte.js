@@ -20,7 +20,7 @@ import { appliquerXpJour, dateLocale } from '../../lib/serie';
 import { majErreurs } from '../../lib/erreurs';
 import { noter as noterCarnet, resultatsQcm, cleExo, depuisAnciennesErreurs, noterMaitriseesDuJour } from '../../lib/carnet';
 import { xpDictee, noterDictee } from '../../lib/dictee';
-import { noter as noterOrtho, terminerSerie as finSerieOrtho, xpSerie as xpSerieOrtho } from '../../lib/orthographe';
+import { noter as noterOrtho, terminerSerie as finSerieOrtho, xpSerie as xpSerieOrtho, choisirDifficulte as choisirDifficulteOrtho } from '../../lib/orthographe';
 import { compterSemaine, appliquerBonusSemaine } from '../../lib/defisSemaine';
 import { noterActiviteVacances } from '../../lib/vacances';
 import { xpEpreuve, meilleureNote, ajouterEpreuve } from '../../lib/epreuve';
@@ -520,9 +520,18 @@ export function ProgressionProvider({ children }) {
     });
   }, []);
 
-  /** Chasse aux fautes : fin d'une série (XP : 2 par bonne réponse, +5 si sans faute). */
-  const terminerSerieOrthographe = useCallback(({ justes, total }) => {
-    const points = xpSerieOrtho(justes, total);
+  /** Chasse aux fautes : niveau choisi (débutant, intermédiaire, expert), synchronisé entre appareils. */
+  const choisirDifficulteOrthographe = useCallback((difficulte) => {
+    setProfil((p) => {
+      const suivant = { ...p, orthographe: choisirDifficulteOrtho(p.orthographe, difficulte) };
+      sauverProfil(suivant);
+      return suivant;
+    });
+  }, []);
+
+  /** Chasse aux fautes : fin d'une série (XP par bonne réponse : 2, 3 ou 4 selon le niveau ; +5 si sans faute). */
+  const terminerSerieOrthographe = useCallback(({ justes, total, difficulte = 'debutant' }) => {
+    const points = xpSerieOrtho(justes, total, difficulte);
     const niveauAvant = niveauPourXp(profil.xp).niveau;
     const niveauApres = niveauPourXp(profil.xp + points).niveau;
     setProfil((p) => {
@@ -583,7 +592,7 @@ export function ProgressionProvider({ children }) {
     <ProgressionContexte.Provider
       value={{
         profil, charge, enregistrerResultat, enregistrerFlashcards, enregistrerEnigme, enregistrerExercice,
-        enregistrerDictee, enregistrerEpreuve, noterExerciceCarnet, noterOrthographe, terminerSerieOrthographe, reinitialiser, definirReglages, terminerOnboarding, basculerFavori, noterCarteSrs,
+        enregistrerDictee, enregistrerEpreuve, noterExerciceCarnet, noterOrthographe, terminerSerieOrthographe, choisirDifficulteOrthographe, reinitialiser, definirReglages, terminerOnboarding, basculerFavori, noterCarteSrs,
       }}
     >
       {children}
@@ -617,6 +626,7 @@ export function useProgression() {
       noterExerciceCarnet: () => {},
       noterOrthographe: () => {},
       terminerSerieOrthographe: () => ({ points: 0, niveauApres: 1, monteeDeNiveau: false }),
+      choisirDifficulteOrthographe: () => {},
       reinitialiser: () => {},
       definirReglages: () => {},
       terminerOnboarding: () => {},
