@@ -49,7 +49,7 @@ for (const c of CHAPITRES) {
 }
 
 /** Mots qui ne doivent jamais apparaître à l'écran. */
-const MOTS_INTERDITS = /\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b(?! hypothesis)/;
+const MOTS_INTERDITS = /\bundefined\b|\bNaN\b|\[object Object\]/; // pas « null » : c’est « zéro » en allemand
 /** Commandes LaTeX visibles en clair = formule non rendue. */
 const LATEX_BRUT = /\\(frac|dfrac|times|sqrt|text|mathrm|cdot|left|right|vec|overrightarrow|approx|leqslant|geqslant|leq|geq|Delta|alpha|lambda|pi|infty|in|mathbb|begin|end)\b/;
 
