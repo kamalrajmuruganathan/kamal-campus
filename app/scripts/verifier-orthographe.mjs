@@ -73,6 +73,9 @@ for (const r of regles) {
       if (fautesDe(p).length > 1) multiples++;
       if (DIFFICULTES.includes(p.difficulte)) parNiveau[p.difficulte]++;
       for (const pb of verifierPhrase(p, r.id)) sig(`${lieu} ${p.id ?? '?'}`, pb);
+      const fs = fautesDe(p);
+      for (const f of fs) if (f?.regle !== undefined && !ids.has(f.regle)) sig(`${lieu} ${p.id}`, `faute « ${f.mot} » : règle inconnue « ${f.regle} »`);
+      if (fs.length && !fs.some((f) => !f?.regle || f.regle === r.id)) sig(`${lieu} ${p.id}`, `au moins une faute doit relever de la règle ${r.id}`);
       if (LOTS[lot] && p.difficulte !== LOTS[lot]) sig(`${lieu} ${p.id}`, `le lot ${lot} est le niveau « ${LOTS[lot]} »`);
       if (lot !== '01' && !String(p.id ?? '').startsWith(`${r.id}-${lot}`)) sig(`${lieu} ${p.id}`, `identifiant attendu : ${r.id}-${lot}001, ${r.id}-${lot}002…`);
       if (idsPhrases.has(p.id)) sig(lieu, `identifiant en double : ${p.id} (aussi dans ${idsPhrases.get(p.id)})`);
