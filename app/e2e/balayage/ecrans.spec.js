@@ -6,7 +6,7 @@
  * Le robot ouvre chaque écran de l'appli, puis touche un à un chacun de ses boutons (sauf ceux qui
  * suppriment, déconnectent, envoient ou partagent), et revient. Relevé : erreurs JavaScript / console,
  * « undefined », « NaN », « [object Object] », formules en erreur.
- * Rapport : e2e-resultats/balayage/ecrans-<écran>.json
+ * Rapport : e2e-balayage/ecrans-<écran>.json
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { test, expect, APPLI, profilTest } from '../outils.js';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
-const RAPPORTS = path.resolve(ICI, '../../e2e-resultats/balayage');
+const RAPPORTS = path.resolve(ICI, '../../e2e-balayage');
 
 const ACTIF = !!process.env.E2E_BALAYAGE;
 

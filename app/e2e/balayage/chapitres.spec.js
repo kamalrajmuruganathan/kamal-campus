@@ -8,7 +8,7 @@
  * les cartes et les exercices ; il tape la bonne réponse des exercices corrigés par l'appli et vérifie
  * qu'elle est acceptée. Relevé : erreurs JavaScript / console, formules KaTeX en erreur, LaTeX non rendu,
  * « undefined », « NaN », « [object Object] », contenus qui ne se chargent pas.
- * Rapport : e2e-resultats/balayage/<parcours>.json (un fichier par groupe de chapitres).
+ * Rapport : e2e-balayage/<parcours>.json (un fichier par groupe de chapitres).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +20,7 @@ import { recopies } from '../../lib/autocorrection/outils-tests.js';
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(ICI, '../..');
 const DONNEES = path.join(APP, 'public/donnees');
-const RAPPORTS = path.join(APP, 'e2e-resultats/balayage');
+const RAPPORTS = path.join(APP, 'e2e-balayage');
 
 /** Chapitres lus dans l'index généré (id, niveau, parcours, dossier, titre). */
 function lireChapitres() {
