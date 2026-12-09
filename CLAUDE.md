@@ -461,3 +461,22 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   `$…$\ \mathrm{g\cdot mol^{-1}}` → unité hors formule), corrigée. `scripts/verifier-qualite.mjs` refuse désormais toute
   commande LaTeX hors des `$…$` (fiches, QCM, cartes, exercices).
 - Le bandeau « non relu par un professeur » reste : le balayage vérifie l'affichage, pas l'exactitude pédagogique.
+
+## 32. Chasse aux fautes (09/12/2026)
+- Module d'orthographe original (sur le principe « trouve la faute dans la phrase ») : **55 règles** du CP à la Terminale
+  (`orthographe/regles.json` : id, niveau, thème, titre, règle, astuce, exemples) et **1 000 phrases originales**
+  (`orthographe/phrases/<règle>.json` : 18 ou 19 par règle, ≈ 60 % avec UNE faute de la règle, ≈ 40 % justes avec le piège).
+  Consignes d'écriture : `orthographe/CONSIGNES.md`. Vérificateur : `node app/scripts/verifier-orthographe.mjs` (0 problème exigé ;
+  aussi testé dans `lib/orthographe/orthographe.test.js`). Phrases écrites puis relues par des agents indépendants.
+- Logique `app/lib/orthographe` (+ tests) : `decouper`/`corriger`/`juger` (faute sur un ou plusieurs mots, `rang` si le mot apparaît
+  plusieurs fois), parcours adaptatif `choisirPhrase` (3 règles en cours dans l'ordre du programme + 30 % de révisions dues),
+  maîtrise = 4 bonnes réponses de suite (5 essais min.), ou 2 sans erreur pour une règle d'une classe précédente ; rappels 3, 7, 15, 30 j.
+  `profil.orthographe` fusionné entre appareils (`fusionnerOrthographe`, commutative/associative, dans `cloud/fusion.js`).
+- Écran `src/ecrans/Orthographe.js` (route `Orthographe`, carte « 🔎 Chasse aux fautes » sur l'accueil) : série de 10, mots à toucher,
+  « Pas de faute », correction + règle + astuce, « Écouter » au CP/CE1, XP (2 par bonne réponse, +5 si 10/10), entraînement par règle,
+  « Signaler une erreur » (`orthographe/<règle>`, `exo:<id>`). Données : `public/donnees/orthographe.json` (web) /
+  `donnees-natif/orthographe.js`, créés par `npm run preparer`. Test d'écran `app/e2e/orthographe.spec.js` ; écran ajouté au balayage.
+- Relu par 3 relecteurs indépendants puis par Claude (≈ 35 phrases corrigées : ambiguïtés, hors règle, tolérances de 1976 sur vu + infinitif
+  → seules les fautes sur « fait » + infinitif sont comptées). Balayage des 44 écrans : 0 erreur.
+- Compteur hebdomadaire `semaine.compteurs.orthographe` déjà tenu, mais pas (encore) de défi de la semaine associé : ajouter une entrée
+  au CATALOGUE de `lib/defisSemaine` changerait le tirage des défis de la semaine en cours pour tout le monde.

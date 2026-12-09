@@ -20,6 +20,7 @@ import { appliquerXpJour, dateLocale } from '../../lib/serie';
 import { majErreurs } from '../../lib/erreurs';
 import { noter as noterCarnet, resultatsQcm, cleExo, depuisAnciennesErreurs, noterMaitriseesDuJour } from '../../lib/carnet';
 import { xpDictee, noterDictee } from '../../lib/dictee';
+import { noter as noterOrtho, terminerSerie as finSerieOrtho, xpSerie as xpSerieOrtho } from '../../lib/orthographe';
 import { compterSemaine, appliquerBonusSemaine } from '../../lib/defisSemaine';
 import { noterActiviteVacances } from '../../lib/vacances';
 import { xpEpreuve, meilleureNote, ajouterEpreuve } from '../../lib/epreuve';
@@ -509,6 +510,52 @@ export function ProgressionProvider({ children }) {
     });
   }, []);
 
+  /** Chasse aux fautes : une réponse (progression de la règle, phrases récentes). */
+  const noterOrthographe = useCallback(({ regleId, phraseId, juste, rapide = false }) => {
+    setProfil((p) => {
+      const jour = dateLocale(new Date());
+      const suivant = { ...p, orthographe: noterOrtho(p.orthographe, { regleId, phraseId, juste, jour, rapide }) };
+      sauverProfil(suivant);
+      return suivant;
+    });
+  }, []);
+
+  /** Chasse aux fautes : fin d'une série (XP : 2 par bonne réponse, +5 si sans faute). */
+  const terminerSerieOrthographe = useCallback(({ justes, total }) => {
+    const points = xpSerieOrtho(justes, total);
+    const niveauAvant = niveauPourXp(profil.xp).niveau;
+    const niveauApres = niveauPourXp(profil.xp + points).niveau;
+    setProfil((p) => {
+      const jour = dateLocale(new Date());
+      const suivant = {
+        ...p,
+        xp: p.xp + points,
+        xpParMatiere: { ...p.xpParMatiere },
+        orthographe: finSerieOrtho(p.orthographe),
+        semaine: compterSemaine(p.semaine, jour, { orthographe: 1 }),
+        historique: [
+          { date: new Date().toISOString(), titre: 'Chasse aux fautes', justes, total, points, matiere: 'francais' },
+          ...(p.historique || []),
+        ].slice(0, MAX_HISTORIQUE),
+      };
+      if (points > 0) {
+        suivant.xpParMatiere.francais = (suivant.xpParMatiere.francais || 0) + points;
+        const se = calculerSerie(suivant, points);
+        Object.assign(suivant, {
+          jourCourant: se.jourCourant,
+          xpDuJour: se.xpDuJour,
+          serieJours: se.serieJours,
+          dernierJourValide: se.dernierJourValide,
+          meilleureSerieJours: se.meilleureSerieJours,
+        });
+        suivant.ligue = ligueAjouterXp(p.ligue, points, jour);
+      }
+      sauverProfil(suivant);
+      return suivant;
+    });
+    return { points, niveauApres, monteeDeNiveau: niveauApres > niveauAvant };
+  }, [profil]);
+
   /** Enregistre le jugement d'une carte pour la répétition espacée. */
   const noterCarteSrs = useCallback((cle, su) => {
     setProfil((p) => {
@@ -536,7 +583,7 @@ export function ProgressionProvider({ children }) {
     <ProgressionContexte.Provider
       value={{
         profil, charge, enregistrerResultat, enregistrerFlashcards, enregistrerEnigme, enregistrerExercice,
-        enregistrerDictee, enregistrerEpreuve, noterExerciceCarnet, reinitialiser, definirReglages, terminerOnboarding, basculerFavori, noterCarteSrs,
+        enregistrerDictee, enregistrerEpreuve, noterExerciceCarnet, noterOrthographe, terminerSerieOrthographe, reinitialiser, definirReglages, terminerOnboarding, basculerFavori, noterCarteSrs,
       }}
     >
       {children}
@@ -568,6 +615,8 @@ export function useProgression() {
       enregistrerDictee: () => ({ points: 0, meilleureAvant: null, niveauApres: 1, monteeDeNiveau: false }),
       enregistrerEpreuve: () => ({ points: 0, meilleureAvant: null, niveauApres: 1, monteeDeNiveau: false }),
       noterExerciceCarnet: () => {},
+      noterOrthographe: () => {},
+      terminerSerieOrthographe: () => ({ points: 0, niveauApres: 1, monteeDeNiveau: false }),
       reinitialiser: () => {},
       definirReglages: () => {},
       terminerOnboarding: () => {},

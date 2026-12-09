@@ -26,6 +26,7 @@ import { quetesDuJour, quetesFaites } from '../../lib/quetes';
 import { prochaineAction } from '../coach';
 import { useLangue } from '../i18n';
 import { resume as resumeCarnet, depuisAnciennesErreurs } from '../../lib/carnet';
+import { resumeAccueil as resumeOrtho } from '../../lib/orthographe';
 import { defisDeLaSemaine, nombreReussis } from '../../lib/defisSemaine';
 import { etatDuJour, libelleSeance, planActif } from '../../lib/vacances';
 import { sessionsDuJour } from '../../lib/stats';
@@ -389,6 +390,19 @@ export default function Accueil({ navigation }) {
             sousTitre="Écoute, écris, corrige : du CP à la 3e, et en anglais, espagnol, allemand, italien"
             couleur={t.couleur.francais}
             onPress={() => navigation.navigate('Dictees')}
+          />
+          <View style={{ height: t.espace.m }} />
+          <Carte
+            t={t}
+            titre="🔎 Chasse aux fautes"
+            sousTitre={(() => {
+              const r = resumeOrtho(profil.orthographe, dateLocale(new Date()));
+              if (r.aRevoir > 0) return `${r.aRevoir} règle${r.aRevoir > 1 ? 's' : ''} à revoir aujourd’hui`;
+              if (r.maitrisees > 0) return `${r.maitrisees} règle${r.maitrisees > 1 ? 's' : ''} d’orthographe maîtrisée${r.maitrisees > 1 ? 's' : ''}`;
+              return 'Trouve la faute dans la phrase : 1 000 phrases, du CP à la Terminale';
+            })()}
+            couleur={t.couleur.francais}
+            onPress={() => navigation.navigate('Orthographe')}
           />
           <View style={{ height: t.espace.m }} />
           <Carte
