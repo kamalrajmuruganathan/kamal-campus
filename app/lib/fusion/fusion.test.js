@@ -86,6 +86,17 @@ function profilAuHasard(r) {
   champ('dictees', Object.fromEntries(sousEnsemble(r, ['d1', 'd2', 'd3']).map((id) => [id, {
     meilleure: ent(r, 11), derniere: ent(r, 11), essais: 1 + ent(r, 5), date: jourDe(ent(r, 60)),
   }])));
+  // Chasse aux fautes : fiches par règle (maj en ms), phrases vues [id, ms] (la plus récente d'abord).
+  champ('orthographe', (() => {
+    const regles = Object.fromEntries(sousEnsemble(r, ['a-a', 'et-est', 'ou-ou']).map((id) => [id, {
+      essais: 1 + ent(r, 9), justes: ent(r, 5), serie: ent(r, 5), maitrisee: ent(r, 2) === 1, rappel: 0, prochaine: null,
+      maj: 1_790_000_000_000 + ent(r, 5) * 1000,
+    }]));
+    const recentes = sousEnsemble(r, ['a-a-01', 'a-a-02', 'et-est-01', 'ou-ou-03'])
+      .map((id) => [id, 1_790_000_000_000 + ent(r, 5) * 1000])
+      .sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
+    return { regles, recentes, series: ent(r, 9), reponses: ent(r, 90), justes: ent(r, 50), maj: 1_790_000_000_000 + ent(r, 5) * 1000 };
+  })());
   const lundi = choix(r, ['2026-10-19', '2026-10-26']);
   champ('ligue', { semaine: lundi, xpSemaine: Math.min(ent(r, 400), p.xp || 0), // jamais plus que l'XP total
     palier: ent(r, 5), dernier: null });

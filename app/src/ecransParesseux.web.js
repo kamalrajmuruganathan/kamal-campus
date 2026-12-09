@@ -93,6 +93,7 @@ export const EspaceParent = paresseux(() => import('./ecrans/EspaceParent'));
 export const EspaceEnseignant = paresseux(() => import('./ecrans/EspaceEnseignant'));
 export const MesClasses = paresseux(() => import('./ecrans/MesClasses'));
 export const Dictees = paresseux(() => import('./ecrans/Dictees'));
+export const Orthographe = paresseux(() => import('./ecrans/Orthographe'));
 export const Vacances = paresseux(() => import('./ecrans/Vacances'));
 export const DefisSemaine = paresseux(() => import('./ecrans/DefisSemaine'));
 export const TableauDeBord = paresseux(() => import('./ecrans/TableauDeBord'));

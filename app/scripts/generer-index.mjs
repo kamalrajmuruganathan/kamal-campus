@@ -804,6 +804,35 @@ if (existsSync(DICTEES_DIR)) {
   console.log(`✓ ${nb} dictées → public/donnees/dictees/`);
 }
 
+// ─────────────────────── chasse aux fautes (orthographe/) ───────────────────────
+// Un seul paquet { regles, phrases: { <règle>: [...] } } : public/donnees/orthographe.json (web, chargé
+// à l'ouverture de l'écran) et donnees-natif/orthographe.js (téléphone). Phrases invalides écartées
+// (le vérificateur app/scripts/verifier-orthographe.mjs doit être à 0 problème).
+const ORTHO_DIR = join(RACINE_APP, '..', 'orthographe');
+if (existsSync(join(ORTHO_DIR, 'regles.json'))) {
+  const { verifierPhrase } = await import('../lib/orthographe/index.js');
+  const { regles } = JSON.parse(readFileSync(join(ORTHO_DIR, 'regles.json'), 'utf8'));
+  const phrases = {};
+  let nb = 0;
+  for (const r of regles) {
+    const f = join(ORTHO_DIR, 'phrases', `${r.id}.json`);
+    if (!existsSync(f)) { console.warn(`  ⚠️  chasse aux fautes : pas de phrases pour ${r.id}`); continue; }
+    try {
+      const liste = (JSON.parse(readFileSync(f, 'utf8')).phrases ?? []).filter((p) => {
+        const pb = verifierPhrase(p, r.id);
+        if (pb.length) console.warn(`  ⚠️  ${p.id} écartée : ${pb[0]}`);
+        return !pb.length;
+      });
+      phrases[r.id] = liste.map(({ id, texte, faute, explication }) => ({ id, texte, faute, explication }));
+      nb += liste.length;
+    } catch { console.warn(`  ⚠️  phrases illisibles : ${r.id}`); }
+  }
+  const paquet = { regles, phrases };
+  writeFileSync(join(DONNEES, 'orthographe.json'), JSON.stringify(paquet));
+  writeFileSync(join(DONNEES_NATIF, 'orthographe.js'), moduleNatif(paquet));
+  console.log(`✓ chasse aux fautes : ${regles.length} règles, ${nb} phrases → public/donnees/orthographe.json`);
+}
+
 const nonRelus = chapitres.filter((c) => !estRelu(c)).length;
 console.log(`✓ ${chapitres.length} chapitres indexés → src/contenu-index.js`);
 console.log(`  ${chapitres.reduce((s, c) => s + c.nbQuestions, 0)} questions au total`);
