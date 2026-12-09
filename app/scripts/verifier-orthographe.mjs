@@ -38,7 +38,7 @@ for (const r of regles) {
 }
 
 /** Mots d'une phrase pour repérer les quasi-doublons. */
-const motsDe = (t) => normaliser(t).toLowerCase().replace(/[^\p{L}\p{N}' -]/gu, ' ').split(/\s+/).filter(Boolean);
+const motsDe = (t) => normaliser(t).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}' -]/gu, ' ').split(/\s+/).filter(Boolean);
 function quasiDoublon(a, b) {
   if (a.length < 5 || b.length < 5 || Math.abs(a.length - b.length) > 2) return false;
   const sa = new Set(a);
