@@ -4,7 +4,7 @@
 
 import { View, Text, useColorScheme, Alert, Platform } from 'react-native';
 import { useSombre } from './src/useSombre';
-import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { compterUsage, compterVisite } from './src/cloud/stats';
 import { evenementsPourRoute } from './lib/statsUsage';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -72,6 +72,11 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
 
 const Pile = createNativeStackNavigator();
 
+// Tests de bout en bout (web) : le robot de balayage ouvre directement un écran
+// (window.__kcNav.navigate('Chapitre', { id })). Actif seulement si le test a posé window.__KC_E2E__.
+const navRef = createNavigationContainerRef();
+if (Platform.OS === 'web' && typeof window !== 'undefined' && window.__KC_E2E__) window.__kcNav = navRef;
+
 // Web : le bouton retour de l'en-tête s'appelait « Go back » pour les lecteurs d'écran
 // et ne mesurait que 30 px. On le nomme « Retour » et on agrandit la zone à toucher.
 const optionsRetourWeb = (navigation) => (Platform.OS !== 'web' ? {} : {
@@ -109,6 +114,7 @@ function Navigation() {
 
   return (
     <NavigationContainer
+      ref={navRef}
       theme={themeNavigation}
       onReady={compterVisite}
       onStateChange={(etat) => {

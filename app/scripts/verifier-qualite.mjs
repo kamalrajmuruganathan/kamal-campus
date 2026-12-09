@@ -45,6 +45,20 @@ const DOUBLE_ESC = /\\\\[a-zA-Z]{2,}/;
 // `$` non précédé d'un backslash (délimiteur potentiel de formule).
 const dollarsLibres = (s) => (s.match(/(?<!\\)\$/g) || []).length;
 
+// Commande LaTeX écrite HORS des $…$ : affichée en clair à l'élève (« \mathrm{g\cdot mol^{-1}} »).
+// Trouvé par le grand balayage de bout en bout (1re STL, chimie verte).
+const CMD_LATEX = /\\(frac|dfrac|times|sqrt|text|mathrm|cdot|left|right|vec|overrightarrow|approx|leqslant|geqslant|leq|geq|Delta|alpha|lambda|pi|infty|mathbb|begin|end|rightarrow|degree|circ|Omega|mu)\b/;
+function latexHorsFormule(s) {
+  const hors = String(s)
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/`[^`]*`/g, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\$\$[\s\S]*?\$\$/g, '')
+    .replace(/(?<!\\)\$[^$]*(?<!\\)\$/g, '');
+  const m = hors.match(CMD_LATEX);
+  return m ? hors.slice(Math.max(0, m.index - 30), m.index + 30).replace(/\s+/g, ' ') : null;
+}
+
 function litJson(f) {
   nbJson += 1;
   try { return JSON.parse(readFileSync(f, 'utf8')); }
@@ -57,6 +71,11 @@ function verifChaines(f, obj) {
   }
   for (const s of chaines(obj)) {
     if (dollarsLibres(s) % 2 !== 0) { sig(f, `symbole $ non apparié (échapper en \\$ si c'est un dollar) : « ${s.slice(0, 50)}… »`); break; }
+  }
+  for (const s of chaines(obj)) {
+    if (dollarsLibres(s) % 2 !== 0) continue; // déjà signalé
+    const x = latexHorsFormule(s);
+    if (x) { sig(f, `commande LaTeX hors des $…$ (affichée en clair) : « ${x} »`); break; }
   }
 }
 
@@ -84,6 +103,8 @@ for (const niveau of existsSync(CONTENU) ? readdirSync(CONTENU) : []) {
       const sansCode = md.replace(/```[\s\S]*?```/g, '');
       const spans = sansCode.match(/\$\$?[^$]*\$\$?/g) || [];
       if (spans.some((sp) => DOUBLE_ESC.test(sp))) sig(fiche, 'LaTeX double-échappé dans une formule de la fiche');
+      const horsFiche = latexHorsFormule(md.replace(/<!-- schema:[\s\S]*?<!-- \/schema -->/g, ''));
+      if (horsFiche) sig(fiche, `commande LaTeX hors des $…$ (affichée en clair) : « ${horsFiche} »`);
 
       const qcm = existsSync(join(d, 'qcm.json')) ? litJson(join(d, 'qcm.json')) : (sig(fiche, 'qcm.json manquant'), null);
       const exo = existsSync(join(d, 'exercice.json')) ? litJson(join(d, 'exercice.json')) : (sig(fiche, 'exercice.json manquant'), null);

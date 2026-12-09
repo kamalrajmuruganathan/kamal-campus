@@ -422,7 +422,7 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
 - **À faire par Kamal** (guide `docs/guide-mot-de-passe-oublie.md`) : OTP 600 s, modèle d'e-mail en français, et **SMTP personnalisé**
   (Gmail kamalcampus.contact@gmail.com + mot de passe d'application) : le SMTP par défaut de Supabase n'envoie qu'aux membres de l'équipe.
 
-## 30. Chantiers du 08/12/2026 — sur `upgrade-sdk57`, non publiés (SQL déjà appliqués par Claude)
+## 30. Chantiers du 08/12/2026 — PUBLIÉS le 08/12/2026 (PR #19, main `cdfa20c`, SQL appliqués par Claude)
 - **Pause Supabase (fin nov.)** : projet en pause → « Load failed » partout (connexion, synchro, mot de passe oublié). Relancé le 05/12
   (`restore_project`). Cause : l'ancien ping (`select 'ok'`, tous les 2 jours) ne comptait pas comme activité.
   `outils/sql/ping_actif.sql` (APPLIQUÉ) : `ping()` écrit dans `public.battement` ; `supabase-actif.yml` tourne **chaque jour**
@@ -445,3 +445,19 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
 - Autocorrection : 70,9 % auto + 24,3 % grilles d'idées ; les 4,8 % restants (2 325) sont surtout des réponses ouvertes
   (« Exemple : », productions libres, démonstrations, code) : peu convertibles.
 - Contrôles : `npm test` 1 257 OK ; e2e 22/22 (nouveaux : changer-mot-de-passe, tableau-de-bord, positionnement, lien e-mail).
+
+## 31. Grand balayage de bout en bout (09/12/2026)
+- Robots Playwright lancés à la demande (≈ 2 h, pas dans le CI) : `cd app && E2E_BALAYAGE=1 CHROMIUM_CHEMIN=/opt/pw-browsers/chromium
+  npx playwright test e2e/balayage --trace off` (option `E2E_FILTRE=troisieme/maths,cp/francais` pour une partie).
+  - `e2e/balayage/chapitres.spec.js` : pour chacun des 959 chapitres, fiche, QCM complet (20 réponses + explications), cartes,
+    50 exercices ; tape la bonne réponse (forme « élève », via `recopies`) des exercices auto-corrigés et exige ✅.
+  - `e2e/balayage/ecrans.spec.js` : 43 écrans, chaque bouton touché (sauf supprimer / déconnecter / envoyer / partager…).
+  - Relevé : erreurs JS/console, `.katex-error`, LaTeX visible en clair, « undefined », « NaN », « [object Object] »
+    (pas « null » : zéro en allemand). Rapports JSON dans `app/e2e-balayage/` (ignoré par git).
+  - Accès direct aux écrans : `window.__kcNav` (App.js), posé seulement si le test définit `window.__KC_E2E__`.
+  - Piège : deux lancements Playwright en même temps partagent le serveur du port 4173 ; quand le premier finit, le second
+    reçoit « ERR_CONNECTION_REFUSED ». Lancer un seul balayage à la fois.
+- Résultat du 09/12 : 43 écrans sans erreur ; 959 chapitres : une seule erreur (1re STL chimie verte, 11 énoncés avec
+  `$…$\ \mathrm{g\cdot mol^{-1}}` → unité hors formule), corrigée. `scripts/verifier-qualite.mjs` refuse désormais toute
+  commande LaTeX hors des `$…$` (fiches, QCM, cartes, exercices).
+- Le bandeau « non relu par un professeur » reste : le balayage vérifie l'affichage, pas l'exactitude pédagogique.
