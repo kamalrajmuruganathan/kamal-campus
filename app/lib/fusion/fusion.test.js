@@ -97,6 +97,20 @@ function profilAuHasard(r) {
       .sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
     return { regles, recentes, series: ent(r, 9), reponses: ent(r, 90), justes: ent(r, 50), maj: 1_790_000_000_000 + ent(r, 5) * 1000 };
   })());
+  // Conjugaison éclair : fiches par temps et questions à revoir (maj en ms), records du chrono.
+  champ('conjugaison', (() => {
+    const temps = Object.fromEntries(sousEnsemble(r, ['present', 'futur', 'imparfait']).map((id) => [id, {
+      essais: 1 + ent(r, 9), justes: ent(r, 5), serie: ent(r, 5), maj: 1_790_000_000_000 + ent(r, 5) * 1000,
+    }]));
+    const revoir = Object.fromEntries(sousEnsemble(r, ['aimer|present|0|0', 'venir|futur|1|0']).map((c) => [c, {
+      ok: ent(r, 2) === 1, echecs: 1 + ent(r, 3), maj: 1_790_000_000_000 + ent(r, 5) * 1000,
+    }]));
+    const recentes = sousEnsemble(r, ['aimer|present|0|0', 'venir|futur|1|0', 'finir|imparfait|2|3'])
+      .map((id) => [id, 1_790_000_000_000 + ent(r, 5) * 1000])
+      .sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
+    const chronos = Object.fromEntries(sousEnsemble(r, ['debutant', 'expert']).map((d) => [d, 20_000 + ent(r, 5) * 1000]));
+    return { temps, revoir, recentes, chronos, series: ent(r, 9), reponses: ent(r, 90), justes: ent(r, 50), maj: 1_790_000_000_000 + ent(r, 5) * 1000 };
+  })());
   const lundi = choix(r, ['2026-10-19', '2026-10-26']);
   champ('ligue', { semaine: lundi, xpSemaine: Math.min(ent(r, 400), p.xp || 0), // jamais plus que l'XP total
     palier: ent(r, 5), dernier: null });

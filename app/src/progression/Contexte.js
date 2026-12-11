@@ -21,6 +21,7 @@ import { majErreurs } from '../../lib/erreurs';
 import { noter as noterCarnet, resultatsQcm, cleExo, depuisAnciennesErreurs, noterMaitriseesDuJour } from '../../lib/carnet';
 import { xpDictee, noterDictee } from '../../lib/dictee';
 import { noter as noterOrtho, terminerSerie as finSerieOrtho, xpSerie as xpSerieOrtho, choisirDifficulte as choisirDifficulteOrtho } from '../../lib/orthographe';
+import { noter as noterConj, terminerSerie as finSerieConj, xpSerie as xpSerieConj, choisirDifficulte as choisirDifficulteConj } from '../../lib/conjugaison';
 import { compterSemaine, appliquerBonusSemaine } from '../../lib/defisSemaine';
 import { noterActiviteVacances } from '../../lib/vacances';
 import { xpEpreuve, meilleureNote, ajouterEpreuve } from '../../lib/epreuve';
@@ -565,6 +566,61 @@ export function ProgressionProvider({ children }) {
     return { points, niveauApres, monteeDeNiveau: niveauApres > niveauAvant };
   }, [profil]);
 
+  /** Conjugaison éclair : une réponse (progression du temps, questions à revoir). */
+  const noterConjugaison = useCallback(({ cle, temps, juste }) => {
+    setProfil((p) => {
+      const suivant = { ...p, conjugaison: noterConj(p.conjugaison, { cle, temps, juste }) };
+      sauverProfil(suivant);
+      return suivant;
+    });
+  }, []);
+
+  /** Conjugaison éclair : niveau choisi (débutant, intermédiaire, expert), synchronisé entre appareils. */
+  const choisirDifficulteConjugaison = useCallback((difficulte) => {
+    setProfil((p) => {
+      const suivant = { ...p, conjugaison: choisirDifficulteConj(p.conjugaison, difficulte) };
+      sauverProfil(suivant);
+      return suivant;
+    });
+  }, []);
+
+  /** Conjugaison éclair : fin d'une série (XP comme la chasse aux fautes ; record du mode chrono si 10/10). */
+  const terminerSerieConjugaison = useCallback(({ justes, total, difficulte = 'debutant', chronoMs = null }) => {
+    const points = xpSerieConj(justes, total, difficulte);
+    const niveauAvant = niveauPourXp(profil.xp).niveau;
+    const niveauApres = niveauPourXp(profil.xp + points).niveau;
+    const { record } = finSerieConj(profil.conjugaison, { justes, total, difficulte, chronoMs });
+    setProfil((p) => {
+      const jour = dateLocale(new Date());
+      const suivant = {
+        ...p,
+        xp: p.xp + points,
+        xpParMatiere: { ...p.xpParMatiere },
+        conjugaison: finSerieConj(p.conjugaison, { justes, total, difficulte, chronoMs }).etat,
+        semaine: compterSemaine(p.semaine, jour, { conjugaison: 1 }),
+        historique: [
+          { date: new Date().toISOString(), titre: 'Conjugaison éclair', justes, total, points, matiere: 'francais' },
+          ...(p.historique || []),
+        ].slice(0, MAX_HISTORIQUE),
+      };
+      if (points > 0) {
+        suivant.xpParMatiere.francais = (suivant.xpParMatiere.francais || 0) + points;
+        const se = calculerSerie(suivant, points);
+        Object.assign(suivant, {
+          jourCourant: se.jourCourant,
+          xpDuJour: se.xpDuJour,
+          serieJours: se.serieJours,
+          dernierJourValide: se.dernierJourValide,
+          meilleureSerieJours: se.meilleureSerieJours,
+        });
+        suivant.ligue = ligueAjouterXp(p.ligue, points, jour);
+      }
+      sauverProfil(suivant);
+      return suivant;
+    });
+    return { points, niveauApres, monteeDeNiveau: niveauApres > niveauAvant, record };
+  }, [profil]);
+
   /** Enregistre le jugement d'une carte pour la répétition espacée. */
   const noterCarteSrs = useCallback((cle, su) => {
     setProfil((p) => {
@@ -592,7 +648,8 @@ export function ProgressionProvider({ children }) {
     <ProgressionContexte.Provider
       value={{
         profil, charge, enregistrerResultat, enregistrerFlashcards, enregistrerEnigme, enregistrerExercice,
-        enregistrerDictee, enregistrerEpreuve, noterExerciceCarnet, noterOrthographe, terminerSerieOrthographe, choisirDifficulteOrthographe, reinitialiser, definirReglages, terminerOnboarding, basculerFavori, noterCarteSrs,
+        enregistrerDictee, enregistrerEpreuve, noterExerciceCarnet, noterOrthographe, terminerSerieOrthographe, choisirDifficulteOrthographe,
+        noterConjugaison, terminerSerieConjugaison, choisirDifficulteConjugaison, reinitialiser, definirReglages, terminerOnboarding, basculerFavori, noterCarteSrs,
       }}
     >
       {children}
@@ -627,6 +684,9 @@ export function useProgression() {
       noterOrthographe: () => {},
       terminerSerieOrthographe: () => ({ points: 0, niveauApres: 1, monteeDeNiveau: false }),
       choisirDifficulteOrthographe: () => {},
+      noterConjugaison: () => {},
+      terminerSerieConjugaison: () => ({ points: 0, niveauApres: 1, monteeDeNiveau: false, record: false }),
+      choisirDifficulteConjugaison: () => {},
       reinitialiser: () => {},
       definirReglages: () => {},
       terminerOnboarding: () => {},

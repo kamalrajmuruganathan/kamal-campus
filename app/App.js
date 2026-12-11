@@ -38,7 +38,7 @@ import {
   Outils, Formulaires, Sujets, Epreuve, BacBlanc, Profil, Badges, Enigmes,
   LecteurEnigme, LecteurAllumettes, Resolveur, Duel, Ligue, Defi, Defis, Statistiques,
   RecapHebdo, ModeExamen, ExamenSurMesure, Podcast, Annales, Planning, APropos, Amis,
-  Discussion, Controle, Classement, EspaceParent, EspaceEnseignant, MesClasses, Dictees, Orthographe, Vacances, DefisSemaine, TableauDeBord, Positionnement,
+  Discussion, Controle, Classement, EspaceParent, EspaceEnseignant, MesClasses, Dictees, Orthographe, Conjugaison, Vacances, DefisSemaine, TableauDeBord, Positionnement,
 } from './src/ecransParesseux';
 
 // Sur le web, Alert.alert de React Native ne fait rien (fonction vide de react-native-web) :
@@ -191,6 +191,7 @@ function Navigation() {
         <Pile.Screen name="MesClasses" component={MesClasses} options={{ title: 'Mes classes' }} />
         <Pile.Screen name="Dictees" component={Dictees} options={{ title: 'Dictées' }} />
         <Pile.Screen name="Orthographe" component={Orthographe} options={{ title: 'Chasse aux fautes' }} />
+        <Pile.Screen name="Conjugaison" component={Conjugaison} options={{ title: 'Conjugaison éclair' }} />
         <Pile.Screen name="Vacances" component={Vacances} options={{ title: 'Révisions de vacances' }} />
         <Pile.Screen name="DefisSemaine" component={DefisSemaine} options={{ title: 'Défis de la semaine' }} />
         <Pile.Screen name="TableauDeBord" component={TableauDeBord} options={{ title: 'Tableau de bord' }} />
