@@ -24,7 +24,7 @@ const ECRANS = [
   ['Badges'], ['Enigmes'], ['LecteurAllumettes'], ['Resolveur'], ['Outils'], ['Formulaires'], ['Sujets'], ['BacBlanc'],
   ['Duel'], ['Ligue'], ['Defi'], ['Defis'], ['Express'], ['ModeExamen'], ['ExamenSurMesure'], ['ModeErreurs'],
   ['CarnetExercices'], ['Annales'], ['Planning'], ['APropos'], ['Amis'], ['Controle'], ['Classement'], ['EspaceParent'],
-  ['EspaceEnseignant'], ['MesClasses'], ['Dictees'], ['Orthographe'], ['CalculMental'], ['Vacances'], ['DefisSemaine'], ['Positionnement'],
+  ['EspaceEnseignant'], ['MesClasses'], ['Dictees'], ['Orthographe'], ['Conjugaison'], ['CalculMental'], ['Vacances'], ['DefisSemaine'], ['Positionnement'],
   ['Chapitres', { niveau: 'troisieme', parcours: 'maths', titre: 'Mathématiques' }],
   ['Chapitres', { niveau: 'cp', parcours: 'francais', titre: 'Français' }],
   ['Chapitre', { id: '3e-math-puissances', titre: 'Puissances' }],

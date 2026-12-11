@@ -852,6 +852,26 @@ if (existsSync(join(ORTHO_DIR, 'regles.json'))) {
   console.log(`✓ chasse aux fautes : ${regles.length} règles, ${nb} phrases → public/donnees/orthographe/`);
 }
 
+// ─────────────────────── conjugaison éclair (conjugaison/verbes.json) ───────────────────────
+// Tables de conjugaison vérifiées (lib/conjugaison : verifierTables doit être à 0 problème, sinon rien n'est copié) :
+//   web   : public/donnees/conjugaison.json (chargé à l'ouverture de l'écran)
+//   natif : donnees-natif/conjugaison.js
+const CONJ = join(RACINE_APP, '..', 'conjugaison', 'verbes.json');
+if (existsSync(CONJ)) {
+  const { verifierTables } = await import('../lib/conjugaison/index.js');
+  const tables = JSON.parse(readFileSync(CONJ, 'utf8'));
+  const pb = verifierTables(tables);
+  if (pb.length) {
+    console.warn(`  ⚠️  conjugaison : ${pb.length} problème(s), tables non copiées (node scripts/verifier-conjugaison.mjs)`);
+  } else {
+    mkdirSync(DONNEES, { recursive: true });
+    mkdirSync(DONNEES_NATIF, { recursive: true });
+    writeFileSync(join(DONNEES, 'conjugaison.json'), JSON.stringify(tables));
+    writeFileSync(join(DONNEES_NATIF, 'conjugaison.js'), moduleNatif(tables));
+    console.log(`✓ conjugaison éclair : ${tables.verbes.length} verbes → public/donnees/conjugaison.json`);
+  }
+}
+
 const nonRelus = chapitres.filter((c) => !estRelu(c)).length;
 console.log(`✓ ${chapitres.length} chapitres indexés → src/contenu-index.js`);
 console.log(`  ${chapitres.reduce((s, c) => s + c.nbQuestions, 0)} questions au total`);

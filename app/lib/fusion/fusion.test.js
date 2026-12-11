@@ -105,6 +105,20 @@ function profilAuHasard(r) {
     }])),
     historique: sousEnsemble(r, [1, 2, 3, 4]).map((i) => ({ id: `cm${i}`, date: `${jourDe(i)}T10:00:00.000Z`, justes: i, total: 10, mode: 'serie' })).reverse(),
   });
+  // Conjugaison éclair : fiches par temps et questions à revoir (maj en ms), records du chrono.
+  champ('conjugaison', (() => {
+    const temps = Object.fromEntries(sousEnsemble(r, ['present', 'futur', 'imparfait']).map((id) => [id, {
+      essais: 1 + ent(r, 9), justes: ent(r, 5), serie: ent(r, 5), maj: 1_790_000_000_000 + ent(r, 5) * 1000,
+    }]));
+    const revoir = Object.fromEntries(sousEnsemble(r, ['aimer|present|0|0', 'venir|futur|1|0']).map((c) => [c, {
+      ok: ent(r, 2) === 1, echecs: 1 + ent(r, 3), maj: 1_790_000_000_000 + ent(r, 5) * 1000,
+    }]));
+    const recentes = sousEnsemble(r, ['aimer|present|0|0', 'venir|futur|1|0', 'finir|imparfait|2|3'])
+      .map((id) => [id, 1_790_000_000_000 + ent(r, 5) * 1000])
+      .sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
+    const chronos = Object.fromEntries(sousEnsemble(r, ['debutant', 'expert']).map((d) => [d, 20_000 + ent(r, 5) * 1000]));
+    return { temps, revoir, recentes, chronos, series: ent(r, 9), reponses: ent(r, 90), justes: ent(r, 50), maj: 1_790_000_000_000 + ent(r, 5) * 1000 };
+  })());
   const lundi = choix(r, ['2026-10-19', '2026-10-26']);
   champ('ligue', { semaine: lundi, xpSemaine: Math.min(ent(r, 400), p.xp || 0), // jamais plus que l'XP total
     palier: ent(r, 5), dernier: null });
@@ -114,7 +128,8 @@ function profilAuHasard(r) {
   // Un examen (ou une épreuve) a un id unique : même id → même contenu sur les deux appareils.
   champ('examens', sousEnsemble(r, Array.from({ length: 40 }, (_, i) => i), 0.5).map((i) => ({
     id: `x${i}`, date: jourDe((i * 7) % 60), note20: (i * 3) % 21,
-  })));
+  // L'appli n'en garde jamais plus de 30 (les plus récents) : un profil réel non plus.
+  })).sort((x, y) => y.date.localeCompare(x.date) || y.id.localeCompare(x.id)).slice(0, 30));
   champ('semaine', { debut: lundi, compteurs: { exos: ent(r, 20), qcm: ent(r, 10) }, jours: sousEnsemble(r, [lundi]), recompenses: sousEnsemble(r, ['exos', 'qcm']) });
   champ('defisSemaineReussis', ent(r, 15));
   champ('epreuves', sousEnsemble(r, ['p1', 'p2', 'p3']).map((id) => ({ id, sujetId: id, fin: 1000 * Number(id.slice(1)), date: jourDe(Number(id.slice(1))), note20: 12 })));

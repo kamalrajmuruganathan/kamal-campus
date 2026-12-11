@@ -28,6 +28,7 @@ import { useLangue } from '../i18n';
 import { resume as resumeCarnet, depuisAnciennesErreurs } from '../../lib/carnet';
 import { resumeAccueil as resumeOrtho } from '../../lib/orthographe';
 import { resumeAccueil as resumeCalcul } from '../../lib/calculMental/resume.js';
+import { resumeAccueil as resumeConj } from '../../lib/conjugaison';
 import { defisDeLaSemaine, nombreReussis } from '../../lib/defisSemaine';
 import { etatDuJour, libelleSeance, planActif } from '../../lib/vacances';
 import { sessionsDuJour } from '../../lib/stats';
@@ -404,6 +405,19 @@ export default function Accueil({ navigation }) {
             })()}
             couleur={t.couleur.francais}
             onPress={() => navigation.navigate('Orthographe')}
+          />
+          <View style={{ height: t.espace.m }} />
+          <Carte
+            t={t}
+            titre="⚡ Conjugaison éclair"
+            sousTitre={(() => {
+              const r = resumeConj(profil.conjugaison);
+              if (r.aRevoir > 0) return `${r.aRevoir} conjugaison${r.aRevoir > 1 ? 's' : ''} à revoir`;
+              if (r.maitrises > 0) return `${r.maitrises} temps maîtrisé${r.maitrises > 1 ? 's' : ''} · série de 10, chrono en option`;
+              return 'Conjugue vite et juste : 3 niveaux, du CE1 à la Terminale';
+            })()}
+            couleur={t.couleur.francais}
+            onPress={() => navigation.navigate('Conjugaison')}
           />
           <View style={{ height: t.espace.m }} />
           <Carte

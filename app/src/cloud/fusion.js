@@ -15,6 +15,7 @@ import { fusionnerCarnets, fusionnerJournauxMaitrisees, depuisAnciennesErreurs }
 import { fusionnerDictees } from '../../lib/dictee/index.js';
 import { fusionnerOrthographe } from '../../lib/orthographe/index.js';
 import { fusionnerCalculMental } from '../../lib/calculMental/index.js';
+import { fusionnerConjugaison } from '../../lib/conjugaison/index.js';
 import { fusionnerSemaines } from '../../lib/defisSemaine/index.js';
 import { fusionnerVacances } from '../../lib/vacances/index.js';
 import { fusionnerEpreuves } from '../../lib/epreuve/index.js';
@@ -43,7 +44,7 @@ const jourActivite = (p) => [texte(p.dernierJourValide), texte(p.jourCourant)].s
 const FUSIONNES = new Set(['xp', 'qcmTermines', 'reponsesJustes', 'reponsesTotal', 'sansFautes', 'meilleureSerie',
   'flashcardsRevues', 'flashcardsConnues', 'enigmesResolues', 'meilleureSerieJours', 'xpParMatiere', 'favoris',
   'chapitres', 'historique', 'srs', 'planning', 'erreurs', 'carnet', 'carnetMaitrisees', 'carnetMaitriseesJours',
-  'exosReussis', 'dictees', 'orthographe', 'calculMental', 'ligue', 'onboardingFait', 'prenom', 'controles', 'examens', 'positionnements', 'semaine',
+  'exosReussis', 'dictees', 'orthographe', 'conjugaison', 'calculMental', 'ligue', 'onboardingFait', 'prenom', 'controles', 'examens', 'positionnements', 'semaine',
   'defisSemaineReussis', 'vacances', 'epreuves', 'jourCourant', 'xpDuJour', 'serieJours', 'dernierJourValide',
   'semaineXp', 'xpDebutSemaine']);
 
@@ -198,6 +199,12 @@ export function fusionnerProfils(a, b) {
   if (a.orthographe || b.orthographe) {
     const o = fusionnerOrthographe(a.orthographe, b.orthographe);
     if (o !== undefined) f.orthographe = o;
+  }
+
+  // Conjugaison éclair : par temps et par question à revoir, la fiche la plus récente ; records au minimum (lib/conjugaison).
+  if (a.conjugaison || b.conjugaison) {
+    const c = fusionnerConjugaison(a.conjugaison, b.conjugaison);
+    if (c !== undefined) f.conjugaison = c;
   }
 
   // Calcul mental : meilleur record par classe/niveau/mode, historique réuni (lib/calculMental).
