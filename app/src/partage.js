@@ -5,6 +5,7 @@
  */
 
 import * as Sharing from 'expo-sharing';
+import { Share } from 'react-native';
 
 export async function partagerVue(ref) {
   try {
@@ -20,4 +21,22 @@ export async function partagerVue(ref) {
   } catch {
     return false;
   }
+}
+
+/**
+ * Partage d'un texte (invitation…) avec la feuille de partage du téléphone.
+ * Renvoie 'partage' | 'annule' | null (comme la version web).
+ */
+export async function partagerTexte({ titre, texte }) {
+  try {
+    const r = await Share.share({ title: titre, message: texte });
+    return r && r.action === Share.dismissedAction ? 'annule' : 'partage';
+  } catch {
+    return null;
+  }
+}
+
+/** Copie d'un texte : sans module de presse-papiers sur téléphone, on passe par la feuille de partage. */
+export async function copierTexte(texte) {
+  return (await partagerTexte({ titre: 'Kamal Campus', texte })) === 'partage';
 }

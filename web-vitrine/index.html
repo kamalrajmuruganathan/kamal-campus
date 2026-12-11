@@ -4,6 +4,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kamal Campus</title>
 <meta name="description" content="Kamal Campus, l'appli de révision du CP à la Terminale : cours, QCM, exercices corrigés, dictées et examens blancs. Gratuite et sans publicité.">
+<link rel="canonical" href="https://kamalrajmuruganathan.github.io/kamal-campus/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kamal Campus">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Kamal Campus : réviser du CP à la Terminale, gratuitement">
+<meta property="og:description" content="Cours, QCM, exercices corrigés, dictées et examens blancs, du CP à la Terminale. Gratuit et sans publicité.">
+<meta property="og:url" content="https://kamalrajmuruganathan.github.io/kamal-campus/">
+<meta property="og:image" content="https://kamalrajmuruganathan.github.io/kamal-campus/app/icone-512.png">
+<meta property="og:image:alt" content="Logo de Kamal Campus">
+<meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Figtree:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
@@ -263,6 +273,14 @@
   .level .ld { font-size: .78rem; color: var(--ink-soft); margin-top: 3px; }
   .subjects { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
   .subj { font-size: .86rem; font-weight: 600; padding: 8px 14px; border-radius: 999px; background: var(--blue-tint); color: var(--blue-deep); }
+  /* --- réviser par classe (liens vers reviser-*.html, pages générées par outils/generer-vitrine-classes.mjs) --- */
+  .classes-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 820px) { .classes-grille { grid-template-columns: 1fr; } }
+  .classes-col { background: var(--paper-card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 18px 14px; }
+  .classes-col h3 { font-size: 1.2rem; font-weight: 600; margin-bottom: 10px; }
+  .classes-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .classes-col a { display: inline-block; text-decoration: none; font-weight: 600; font-size: .92rem; padding: 10px 14px; border-radius: 999px; background: var(--blue-tint); color: var(--blue-deep); }
+  .classes-col a:hover { background: var(--blue); color: #fff; }
 
   /* --- FAQ --- */
   .faq { display: grid; gap: 10px; max-width: 780px; }
@@ -305,6 +323,7 @@
     <div class="brand"><span class="logo">K</span> Kamal Campus</div>
     <nav class="bar-nav" aria-label="Menu principal">
       <a class="navlink" href="#reviser">Réviser</a>
+      <a class="navlink" href="#classes">Classes</a>
       <a class="navlink" href="#jeux">Jeux</a>
       <a class="navlink" href="#hors-ligne">Hors connexion</a>
       <a class="navlink" href="#faq">FAQ</a>
@@ -550,6 +569,47 @@
     </div>
   </section>
 
+  <section id="classes" style="padding-top:20px;">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">Réviser par classe</span>
+        <h2>Tous les chapitres de ta classe</h2>
+        <p>Choisis ta classe pour voir la liste complète des matières et des chapitres, dans l'ordre de l'année.</p>
+      </div>
+      <div class="classes-grille">
+        <nav class="classes-col reveal" aria-label="Primaire">
+          <h3>Primaire</h3>
+          <ul>
+            <li><a href="./reviser-cp.html">Réviser le CP</a></li>
+            <li><a href="./reviser-ce1.html">Réviser le CE1</a></li>
+            <li><a href="./reviser-ce2.html">Réviser le CE2</a></li>
+            <li><a href="./reviser-cm1.html">Réviser le CM1</a></li>
+            <li><a href="./reviser-cm2.html">Réviser le CM2</a></li>
+          </ul>
+        </nav>
+        <nav class="classes-col reveal" aria-label="Collège">
+          <h3>Collège</h3>
+          <ul>
+            <li><a href="./reviser-6e.html">Réviser la 6<sup>e</sup></a></li>
+            <li><a href="./reviser-5e.html">Réviser la 5<sup>e</sup></a></li>
+            <li><a href="./reviser-4e.html">Réviser la 4<sup>e</sup></a></li>
+            <li><a href="./reviser-3e.html">Réviser la 3<sup>e</sup> et le brevet</a></li>
+          </ul>
+        </nav>
+        <nav class="classes-col reveal" aria-label="Lycée">
+          <h3>Lycée</h3>
+          <ul>
+            <li><a href="./reviser-seconde.html">Réviser la Seconde</a></li>
+            <li><a href="./reviser-premiere.html">Première générale</a></li>
+            <li><a href="./reviser-terminale.html">Terminale générale</a></li>
+            <li><a href="./reviser-premiere-techno.html">Première technologique</a></li>
+            <li><a href="./reviser-terminale-techno.html">Terminale technologique</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </section>
+
   <section id="faq" style="padding-top:20px;">
     <div class="wrap">
       <div class="sec-head reveal">
@@ -561,7 +621,7 @@
         <details class="qa reveal"><summary>Est-ce gratuit ? Y a-t-il des pubs ?</summary><p>Oui, c'est gratuit : aucune publicité, aucun achat, aucun pistage. Ta progression est enregistrée sur ton compte, pour la retrouver sur le web comme sur le téléphone.</p></details>
         <details class="qa reveal"><summary>Quels niveaux et matières sont couverts ?</summary><p>Du CP à la Terminale : 21 matières et <span class="nb-chapitres">959</span> chapitres de cours, chacun avec sa fiche, son QCM, ses cartes de révision et 50 exercices corrigés.</p></details>
         <details class="qa reveal"><summary>Faut-il créer un compte ?</summary><p>Oui, un compte gratuit : une adresse e-mail et un mot de passe suffisent. Il garde ta progression et te permet de la retrouver sur tous tes appareils. Si tu as moins de 15 ans, demande d'abord l'accord d'un parent.</p></details>
-        <details class="qa reveal"><summary>Puis-je l'utiliser dans le navigateur ?</summary><p>Oui : la version web se lance directement depuis ce site avec le bouton « Lancer l'appli ». L'application mobile arrive sur les stores.</p></details>
+        <details class="qa reveal"><summary>Puis-je l'utiliser dans le navigateur ?</summary><p>Oui : la version web se lance directement depuis ce site avec le bouton « Lancer l'appli ». Sur téléphone, tu peux aussi l'ajouter à l'écran d'accueil comme une application.</p></details>
       </div>
     </div>
   </section>
@@ -592,7 +652,9 @@
       <a href="#reviser">Réviser</a>
       <a href="#jeux">Jeux</a>
       <a href="#hors-ligne">Hors connexion</a>
+      <a href="#classes">Réviser par classe</a>
       <a href="./parents-et-ecoles.html">Parents et écoles</a>
+      <a href="./affiche.html">Affiche à imprimer</a>
       <a href="./politique-confidentialite.html">Confidentialité</a>
       <a href="./mentions-legales.html">Mentions légales</a>
       <a href="./app/">Lancer l'appli</a>
