@@ -488,7 +488,7 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   justes et ≥ 25 % à plusieurs fautes. Chaque règle écrite par un agent puis relue phrase par phrase par un relecteur indépendant
   (genre inconnu de je/tu/nous/vous et des noms épicènes évité, faute jamais lisible comme juste, aucune faute sur une graphie de 1990
   ni sur un cas discuté). Les 1 000 phrases d'origine relues avec les mêmes critères. Test d'écran `e2e/orthographe.spec.js` : 3/3.
-  Choix à confirmer par Kamal : « avoir à faire à » compté faux (règle affaire) ; « après que + subjonctif » compté faux ;
+  Choix validés par Kamal le 11/12 (« tout est bon ») : « avoir à faire à » compté faux (règle affaire) ; « après que + subjonctif » compté faux ;
   « J'espère que tu ailles mieux » compté faux ; 6 paires de paronymes en plus de la liste ; « connection » compté faux.
 - Compteur hebdomadaire `semaine.compteurs.orthographe` déjà tenu, mais pas (encore) de défi de la semaine associé : ajouter une entrée
   au CATALOGUE de `lib/defisSemaine` changerait le tirage des défis de la semaine en cours pour tout le monde.
