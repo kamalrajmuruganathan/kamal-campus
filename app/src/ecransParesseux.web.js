@@ -94,6 +94,7 @@ export const EspaceEnseignant = paresseux(() => import('./ecrans/EspaceEnseignan
 export const MesClasses = paresseux(() => import('./ecrans/MesClasses'));
 export const Dictees = paresseux(() => import('./ecrans/Dictees'));
 export const Orthographe = paresseux(() => import('./ecrans/Orthographe'));
+export const CalculMental = paresseux(() => import('./ecrans/CalculMental'));
 export const Vacances = paresseux(() => import('./ecrans/Vacances'));
 export const DefisSemaine = paresseux(() => import('./ecrans/DefisSemaine'));
 export const TableauDeBord = paresseux(() => import('./ecrans/TableauDeBord'));

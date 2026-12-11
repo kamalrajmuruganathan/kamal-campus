@@ -27,6 +27,7 @@ import { prochaineAction } from '../coach';
 import { useLangue } from '../i18n';
 import { resume as resumeCarnet, depuisAnciennesErreurs } from '../../lib/carnet';
 import { resumeAccueil as resumeOrtho } from '../../lib/orthographe';
+import { resumeAccueil as resumeCalcul } from '../../lib/calculMental/resume.js';
 import { defisDeLaSemaine, nombreReussis } from '../../lib/defisSemaine';
 import { etatDuJour, libelleSeance, planActif } from '../../lib/vacances';
 import { sessionsDuJour } from '../../lib/stats';
@@ -403,6 +404,14 @@ export default function Accueil({ navigation }) {
             })()}
             couleur={t.couleur.francais}
             onPress={() => navigation.navigate('Orthographe')}
+          />
+          <View style={{ height: t.espace.m }} />
+          <Carte
+            t={t}
+            titre="🧮 Calcul mental"
+            sousTitre={resumeCalcul(profil.calculMental)}
+            couleur={t.couleur.maths}
+            onPress={() => navigation.navigate('CalculMental')}
           />
           <View style={{ height: t.espace.m }} />
           <Carte
