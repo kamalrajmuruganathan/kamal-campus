@@ -479,7 +479,7 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
 - **Publié le 09/12/2026** (PR #21, main `2b3ead7`, contrôles et déploiement verts) ; testé par Kamal sur son téléphone : OK.
 - Relu par 3 relecteurs indépendants puis par Claude (≈ 35 phrases corrigées : ambiguïtés, hors règle, tolérances de 1976 sur vu + infinitif
   → seules les fautes sur « fait » + infinitif sont comptées). Balayage des 44 écrans : 0 erreur.
-- **Niveaux et 49 480 phrases (10-11/12/2026, sur `upgrade-sdk57`, non publié)** : 3 niveaux au choix — Débutant (0 ou 1 faute),
+- **Niveaux et 49 480 phrases (10-11/12/2026) — PUBLIÉ le 11/12/2026 (PR #22, main `5862c9b`)** : 3 niveaux au choix — Débutant (0 ou 1 faute),
   Intermédiaire (plus dur, 0 ou 1 faute), Expert (0, 1 ou plusieurs fautes : champ `fautes: [{mot, correction, rang?, regle?}]`, une faute
   secondaire porte une `regle` de niveau ≤). **104 règles** (CP → Terminale). Phrases rangées par règle et par lot :
   `orthographe/phrases/<règle>/01.json` (phrases d'origine), `02.json` débutant, `03.json` intermédiaire, `04.json` expert (160 chacun).
