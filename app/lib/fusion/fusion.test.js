@@ -97,6 +97,14 @@ function profilAuHasard(r) {
       .sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
     return { regles, recentes, series: ent(r, 9), reponses: ent(r, 90), justes: ent(r, 50), maj: 1_790_000_000_000 + ent(r, 5) * 1000 };
   })());
+  // Calcul mental : records par classe/niveau/mode, historique (une partie a un id unique : même contenu partout).
+  champ('calculMental', {
+    difficulte: choix(r, ['debutant', 'intermediaire', 'expert']), majDifficulte: 1_790_000_000_000 + ent(r, 4) * 1000, parties: ent(r, 20),
+    records: Object.fromEntries(sousEnsemble(r, ['cp|debutant|serie', 'cm2|expert|chrono']).map((k) => [k, {
+      id: `r${ent(r, 4)}`, justes: ent(r, 11), total: 10, temps: 1000 * ent(r, 5), date: jourDe(ent(r, 5)),
+    }])),
+    historique: sousEnsemble(r, [1, 2, 3, 4]).map((i) => ({ id: `cm${i}`, date: `${jourDe(i)}T10:00:00.000Z`, justes: i, total: 10, mode: 'serie' })).reverse(),
+  });
   const lundi = choix(r, ['2026-10-19', '2026-10-26']);
   champ('ligue', { semaine: lundi, xpSemaine: Math.min(ent(r, 400), p.xp || 0), // jamais plus que l'XP total
     palier: ent(r, 5), dernier: null });
