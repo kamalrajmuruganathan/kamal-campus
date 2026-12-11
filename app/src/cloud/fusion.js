@@ -14,6 +14,7 @@
 import { fusionnerCarnets, fusionnerJournauxMaitrisees, depuisAnciennesErreurs } from '../../lib/carnet/index.js';
 import { fusionnerDictees } from '../../lib/dictee/index.js';
 import { fusionnerOrthographe } from '../../lib/orthographe/index.js';
+import { fusionnerVocabulaire } from '../../lib/vocabulaire/index.js';
 import { fusionnerSemaines } from '../../lib/defisSemaine/index.js';
 import { fusionnerVacances } from '../../lib/vacances/index.js';
 import { fusionnerEpreuves } from '../../lib/epreuve/index.js';
@@ -42,7 +43,7 @@ const jourActivite = (p) => [texte(p.dernierJourValide), texte(p.jourCourant)].s
 const FUSIONNES = new Set(['xp', 'qcmTermines', 'reponsesJustes', 'reponsesTotal', 'sansFautes', 'meilleureSerie',
   'flashcardsRevues', 'flashcardsConnues', 'enigmesResolues', 'meilleureSerieJours', 'xpParMatiere', 'favoris',
   'chapitres', 'historique', 'srs', 'planning', 'erreurs', 'carnet', 'carnetMaitrisees', 'carnetMaitriseesJours',
-  'exosReussis', 'dictees', 'orthographe', 'ligue', 'onboardingFait', 'prenom', 'controles', 'examens', 'positionnements', 'semaine',
+  'exosReussis', 'dictees', 'orthographe', 'vocabulaire', 'ligue', 'onboardingFait', 'prenom', 'controles', 'examens', 'positionnements', 'semaine',
   'defisSemaineReussis', 'vacances', 'epreuves', 'jourCourant', 'xpDuJour', 'serieJours', 'dernierJourValide',
   'semaineXp', 'xpDebutSemaine']);
 
@@ -197,6 +198,12 @@ export function fusionnerProfils(a, b) {
   if (a.orthographe || b.orthographe) {
     const o = fusionnerOrthographe(a.orthographe, b.orthographe);
     if (o !== undefined) f.orthographe = o;
+  }
+
+  // Vocabulaire : par mot, la fiche la plus récente ; historique réuni (lib/vocabulaire).
+  if (a.vocabulaire || b.vocabulaire) {
+    const v = fusionnerVocabulaire(a.vocabulaire, b.vocabulaire);
+    if (v !== undefined) f.vocabulaire = v;
   }
 
   // Ligue : semaine la plus récente ; à semaine égale, max d'XP et le palier le plus haut

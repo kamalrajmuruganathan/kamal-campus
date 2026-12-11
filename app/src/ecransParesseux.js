@@ -35,6 +35,7 @@ export { default as EspaceEnseignant } from './ecrans/EspaceEnseignant';
 export { default as MesClasses } from './ecrans/MesClasses';
 export { default as Dictees } from './ecrans/Dictees';
 export { default as Orthographe } from './ecrans/Orthographe';
+export { default as Vocabulaire } from './ecrans/Vocabulaire';
 export { default as Vacances } from './ecrans/Vacances';
 export { default as DefisSemaine } from './ecrans/DefisSemaine';
 export { default as TableauDeBord } from './ecrans/TableauDeBord';

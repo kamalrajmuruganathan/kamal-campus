@@ -97,6 +97,15 @@ function profilAuHasard(r) {
       .sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
     return { regles, recentes, series: ent(r, 9), reponses: ent(r, 90), justes: ent(r, 50), maj: 1_790_000_000_000 + ent(r, 5) * 1000 };
   })());
+  // Vocabulaire : fiches par mot (maj m en ms), historique des séries (id unique), langue et niveau choisis.
+  champ('vocabulaire', {
+    mots: Object.fromEntries(sousEnsemble(r, ['en-famille-001', 'es-corps-002', 'de-ville-010']).map((id) => [id, {
+      b: ent(r, 6), p: jourDe(ent(r, 60)), e: 1 + ent(r, 9), j: ent(r, 5), m: 1_790_000_000_000 + ent(r, 5) * 1000,
+    }])),
+    historique: sousEnsemble(r, [1, 2, 3]).map((k) => ({ id: `v${k}`, date: `${jourDe(k)}T10:00:00.000Z`, langue: 'anglais', justes: k, total: 10, points: 2 * k })),
+    series: ent(r, 9), reponses: ent(r, 90), justes: ent(r, 50), maj: 1_790_000_000_000 + ent(r, 5) * 1000,
+    ...(r() < 0.5 ? { langue: choix(r, ['anglais', 'italien']), langueMaj: ent(r, 3) } : {}),
+  });
   const lundi = choix(r, ['2026-10-19', '2026-10-26']);
   champ('ligue', { semaine: lundi, xpSemaine: Math.min(ent(r, 400), p.xp || 0), // jamais plus que l'XP total
     palier: ent(r, 5), dernier: null });

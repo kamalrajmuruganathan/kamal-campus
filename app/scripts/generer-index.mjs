@@ -852,6 +852,56 @@ if (existsSync(join(ORTHO_DIR, 'regles.json'))) {
   console.log(`✓ chasse aux fautes : ${regles.length} règles, ${nb} phrases → public/donnees/orthographe/`);
 }
 
+// ─────────────────────── vocabulaire (vocabulaire/<langue>/<thème>.json) ───────────────────────
+// Un fichier par langue et par thème, chargé à la demande :
+//   web   : public/donnees/vocabulaire/<langue>/index.json ([{ id, titre, classe, compte, ids }]) et <thème>.json ([mots])
+//   natif : donnees-natif/vocabulaire/<langue>.<thème>.js, <langue>.index.js et carte.js (require à la demande)
+// Thèmes ayant un problème écartés (le vérificateur app/scripts/verifier-vocabulaire.mjs doit être à 0 problème).
+const VOCA_DIR = join(RACINE_APP, '..', 'vocabulaire');
+if (existsSync(VOCA_DIR)) {
+  const { verifierTheme, LANGUES: LANGUES_VOCA, DIFFICULTES: DIFF_VOCA } = await import('../lib/vocabulaire/index.js');
+  const destWeb = join(DONNEES, 'vocabulaire');
+  const destNatif = join(DONNEES_NATIF, 'vocabulaire');
+  for (const d of [destWeb, destNatif]) { rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true }); }
+  const carte = [];
+  let nb = 0;
+  for (const langue of LANGUES_VOCA) {
+    const dossier = join(VOCA_DIR, langue);
+    if (!existsSync(dossier)) continue;
+    mkdirSync(join(destWeb, langue), { recursive: true });
+    const index = [];
+    for (const f of readdirSync(dossier).filter((x) => x.endsWith('.json')).sort()) {
+      const theme = f.replace(/\.json$/, '');
+      let data;
+      try { data = JSON.parse(readFileSync(join(dossier, f), 'utf8')); } catch { console.warn(`  ⚠️  vocabulaire illisible : ${langue}/${f}`); continue; }
+      const pb = verifierTheme(data, { langue, theme });
+      if (pb.length) { console.warn(`  ⚠️  vocabulaire ${langue}/${theme} écarté : ${pb[0]}`); continue; }
+      const compte = {};
+      const ids = {};
+      for (const d of DIFF_VOCA) {
+        ids[d] = data.mots.filter((m) => m.niveau === d).map((m) => m.id);
+        compte[d] = ids[d].length;
+      }
+      index.push({ id: theme, titre: data.titre, classe: data.classe, compte, ids });
+      writeFileSync(join(destWeb, langue, `${theme}.json`), JSON.stringify(data.mots));
+      writeFileSync(join(destNatif, `${langue}.${theme}.js`), moduleNatif(data.mots));
+      carte.push(`  ${JSON.stringify(`${langue}.${theme}`)}: () => require(${JSON.stringify(`./${langue}.${theme}.js`)}),`);
+      nb += data.mots.length;
+    }
+    index.sort((a, b) => rangClasse(a.classe) - rangClasse(b.classe) || a.titre.localeCompare(b.titre, 'fr'));
+    writeFileSync(join(destWeb, langue, 'index.json'), JSON.stringify(index));
+    writeFileSync(join(destNatif, `${langue}.index.js`), moduleNatif(index));
+    carte.push(`  ${JSON.stringify(`${langue}.index`)}: () => require(${JSON.stringify(`./${langue}.index.js`)}),`);
+  }
+  writeFileSync(join(destNatif, 'carte.js'), `// Fichier genere par scripts/generer-index.mjs (ne pas modifier)\nmodule.exports = {\n${carte.join('\n')}\n};\n`);
+  console.log(`✓ vocabulaire : ${nb} mots → public/donnees/vocabulaire/`);
+}
+function rangClasse(c) {
+  const l = ['cp', 'ce1', 'ce2', 'cm1', 'cm2', 'sixieme', 'cinquieme', 'quatrieme', 'troisieme', 'seconde', 'premiere', 'terminale'];
+  const i = l.indexOf(c);
+  return i < 0 ? l.length : i;
+}
+
 const nonRelus = chapitres.filter((c) => !estRelu(c)).length;
 console.log(`✓ ${chapitres.length} chapitres indexés → src/contenu-index.js`);
 console.log(`  ${chapitres.reduce((s, c) => s + c.nbQuestions, 0)} questions au total`);
