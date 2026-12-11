@@ -23,6 +23,7 @@ import { xpDictee, noterDictee } from '../../lib/dictee';
 import { enregistrerPartie as enregistrerPartieCalcul, xpPartie as xpPartieCalcul, choisirDifficulte as choisirDifficulteCalc } from '../../lib/calculMental';
 import { noter as noterOrtho, terminerSerie as finSerieOrtho, xpSerie as xpSerieOrtho, choisirDifficulte as choisirDifficulteOrtho } from '../../lib/orthographe';
 import { noter as noterConj, terminerSerie as finSerieConj, xpSerie as xpSerieConj, choisirDifficulte as choisirDifficulteConj } from '../../lib/conjugaison';
+import { noter as noterVoca, terminerSerie as finSerieVoca, xpSerie as xpSerieVoca, choisirLangue as choisirLangueVoca, choisirDifficulte as choisirDifficulteVoca } from '../../lib/vocabulaire';
 import { compterSemaine, appliquerBonusSemaine } from '../../lib/defisSemaine';
 import { noterActiviteVacances } from '../../lib/vacances';
 import { xpEpreuve, meilleureNote, ajouterEpreuve } from '../../lib/epreuve';
@@ -674,6 +675,63 @@ export function ProgressionProvider({ children }) {
     return { points, niveauApres, monteeDeNiveau: niveauApres > niveauAvant, record };
   }, [profil]);
 
+  /** Vocabulaire : une réponse (révision espacée du mot). */
+  const noterVocabulaire = useCallback(({ motId, juste }) => {
+    setProfil((p) => {
+      const jour = dateLocale(new Date());
+      const suivant = { ...p, vocabulaire: noterVoca(p.vocabulaire, { motId, juste, jour }) };
+      sauverProfil(suivant);
+      return suivant;
+    });
+  }, []);
+
+  /** Vocabulaire : langue et/ou niveau choisis (synchronisés entre appareils). */
+  const reglerVocabulaire = useCallback(({ langue = null, difficulte = null }) => {
+    setProfil((p) => {
+      let v = p.vocabulaire;
+      if (langue) v = choisirLangueVoca(v, langue);
+      if (difficulte) v = choisirDifficulteVoca(v, difficulte);
+      const suivant = { ...p, vocabulaire: v };
+      sauverProfil(suivant);
+      return suivant;
+    });
+  }, []);
+
+  /** Vocabulaire : fin d'une série (XP par bonne réponse : 2, 3 ou 4 selon le niveau ; +5 si sans faute). */
+  const terminerSerieVocabulaire = useCallback(({ langue, theme = null, titre = 'Vocabulaire', justes, total, difficulte = 'debutant' }) => {
+    const points = xpSerieVoca(justes, total, difficulte);
+    const niveauAvant = niveauPourXp(profil.xp).niveau;
+    const niveauApres = niveauPourXp(profil.xp + points).niveau;
+    setProfil((p) => {
+      const jour = dateLocale(new Date());
+      const suivant = {
+        ...p,
+        xp: p.xp + points,
+        xpParMatiere: { ...p.xpParMatiere },
+        vocabulaire: finSerieVoca(p.vocabulaire, { langue, theme, difficulte, justes, total, points }),
+        historique: [
+          { date: new Date().toISOString(), titre, justes, total, points, matiere: langue },
+          ...(p.historique || []),
+        ].slice(0, MAX_HISTORIQUE),
+      };
+      if (points > 0) {
+        suivant.xpParMatiere[langue] = (suivant.xpParMatiere[langue] || 0) + points;
+        const se = calculerSerie(suivant, points);
+        Object.assign(suivant, {
+          jourCourant: se.jourCourant,
+          xpDuJour: se.xpDuJour,
+          serieJours: se.serieJours,
+          dernierJourValide: se.dernierJourValide,
+          meilleureSerieJours: se.meilleureSerieJours,
+        });
+        suivant.ligue = ligueAjouterXp(p.ligue, points, jour);
+      }
+      sauverProfil(suivant);
+      return suivant;
+    });
+    return { points, niveauApres, monteeDeNiveau: niveauApres > niveauAvant };
+  }, [profil]);
+
   /** Enregistre le jugement d'une carte pour la répétition espacée. */
   const noterCarteSrs = useCallback((cle, su) => {
     setProfil((p) => {
@@ -702,7 +760,8 @@ export function ProgressionProvider({ children }) {
       value={{
         profil, charge, enregistrerResultat, enregistrerFlashcards, enregistrerEnigme, enregistrerExercice,
         enregistrerDictee, enregistrerEpreuve, noterExerciceCarnet, noterOrthographe, terminerSerieOrthographe, choisirDifficulteOrthographe, terminerCalculMental, choisirDifficulteCalcul,
-        noterConjugaison, terminerSerieConjugaison, choisirDifficulteConjugaison, reinitialiser, definirReglages, terminerOnboarding, basculerFavori, noterCarteSrs,
+        noterConjugaison, terminerSerieConjugaison, choisirDifficulteConjugaison,
+        noterVocabulaire, reglerVocabulaire, terminerSerieVocabulaire, reinitialiser, definirReglages, terminerOnboarding, basculerFavori, noterCarteSrs,
       }}
     >
       {children}
@@ -742,6 +801,9 @@ export function useProgression() {
       noterConjugaison: () => {},
       terminerSerieConjugaison: () => ({ points: 0, niveauApres: 1, monteeDeNiveau: false, record: false }),
       choisirDifficulteConjugaison: () => {},
+      noterVocabulaire: () => {},
+      reglerVocabulaire: () => {},
+      terminerSerieVocabulaire: () => ({ points: 0, niveauApres: 1, monteeDeNiveau: false }),
       reinitialiser: () => {},
       definirReglages: () => {},
       terminerOnboarding: () => {},

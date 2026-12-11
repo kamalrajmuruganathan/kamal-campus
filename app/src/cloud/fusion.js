@@ -16,6 +16,7 @@ import { fusionnerDictees } from '../../lib/dictee/index.js';
 import { fusionnerOrthographe } from '../../lib/orthographe/index.js';
 import { fusionnerCalculMental } from '../../lib/calculMental/index.js';
 import { fusionnerConjugaison } from '../../lib/conjugaison/index.js';
+import { fusionnerVocabulaire } from '../../lib/vocabulaire/index.js';
 import { fusionnerSemaines } from '../../lib/defisSemaine/index.js';
 import { fusionnerVacances } from '../../lib/vacances/index.js';
 import { fusionnerEpreuves } from '../../lib/epreuve/index.js';
@@ -44,7 +45,7 @@ const jourActivite = (p) => [texte(p.dernierJourValide), texte(p.jourCourant)].s
 const FUSIONNES = new Set(['xp', 'qcmTermines', 'reponsesJustes', 'reponsesTotal', 'sansFautes', 'meilleureSerie',
   'flashcardsRevues', 'flashcardsConnues', 'enigmesResolues', 'meilleureSerieJours', 'xpParMatiere', 'favoris',
   'chapitres', 'historique', 'srs', 'planning', 'erreurs', 'carnet', 'carnetMaitrisees', 'carnetMaitriseesJours',
-  'exosReussis', 'dictees', 'orthographe', 'conjugaison', 'calculMental', 'ligue', 'onboardingFait', 'prenom', 'controles', 'examens', 'positionnements', 'semaine',
+  'exosReussis', 'dictees', 'orthographe', 'conjugaison', 'calculMental', 'vocabulaire', 'ligue', 'onboardingFait', 'prenom', 'controles', 'examens', 'positionnements', 'semaine',
   'defisSemaineReussis', 'vacances', 'epreuves', 'jourCourant', 'xpDuJour', 'serieJours', 'dernierJourValide',
   'semaineXp', 'xpDebutSemaine']);
 
@@ -211,6 +212,12 @@ export function fusionnerProfils(a, b) {
   if (a.calculMental || b.calculMental) {
     const c = fusionnerCalculMental(a.calculMental, b.calculMental);
     if (c !== undefined) f.calculMental = c;
+  }
+
+  // Vocabulaire : par mot, la fiche la plus récente ; historique réuni (lib/vocabulaire).
+  if (a.vocabulaire || b.vocabulaire) {
+    const v = fusionnerVocabulaire(a.vocabulaire, b.vocabulaire);
+    if (v !== undefined) f.vocabulaire = v;
   }
 
   // Ligue : semaine la plus récente ; à semaine égale, max d'XP et le palier le plus haut
