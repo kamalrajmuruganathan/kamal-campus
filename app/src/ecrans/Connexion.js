@@ -16,6 +16,7 @@ import {
   VALIDITE_MINUTES, DELAI_RENVOI_S, MDP_MIN,
 } from '../../lib/motDePasse';
 import FormulaireNouveauMotDePasse from '../composants/FormulaireNouveauMotDePasse';
+import LiensConfidentialite from '../composants/LiensConfidentialite';
 
 const PALETTE = {
   clair: { fond: '#f6f4ec', carte: '#fffdf8', encre: '#16243a', doux: '#4a5a70', trait: '#dcd8c9', bleu: '#1d67db', craie: '#ff6b45' },
@@ -367,6 +368,7 @@ export default function Connexion() {
               </Text>
             </Pressable>
           )}
+          <LiensConfidentialite couleurTexte={c.doux} couleurLien={c.doux} />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
