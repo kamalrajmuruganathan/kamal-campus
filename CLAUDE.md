@@ -476,7 +476,19 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   « Pas de faute », correction + règle + astuce, « Écouter » au CP/CE1, XP (2 par bonne réponse, +5 si 10/10), entraînement par règle,
   « Signaler une erreur » (`orthographe/<règle>`, `exo:<id>`). Données : `public/donnees/orthographe.json` (web) /
   `donnees-natif/orthographe.js`, créés par `npm run preparer`. Test d'écran `app/e2e/orthographe.spec.js` ; écran ajouté au balayage.
+- **Publié le 09/12/2026** (PR #21, main `2b3ead7`, contrôles et déploiement verts) ; testé par Kamal sur son téléphone : OK.
 - Relu par 3 relecteurs indépendants puis par Claude (≈ 35 phrases corrigées : ambiguïtés, hors règle, tolérances de 1976 sur vu + infinitif
   → seules les fautes sur « fait » + infinitif sont comptées). Balayage des 44 écrans : 0 erreur.
+- **Niveaux et 49 480 phrases (10-11/12/2026, sur `upgrade-sdk57`, non publié)** : 3 niveaux au choix — Débutant (0 ou 1 faute),
+  Intermédiaire (plus dur, 0 ou 1 faute), Expert (0, 1 ou plusieurs fautes : champ `fautes: [{mot, correction, rang?, regle?}]`, une faute
+  secondaire porte une `regle` de niveau ≤). **104 règles** (CP → Terminale). Phrases rangées par règle et par lot :
+  `orthographe/phrases/<règle>/01.json` (phrases d'origine), `02.json` débutant, `03.json` intermédiaire, `04.json` expert (160 chacun).
+  Outils : `node app/scripts/formater-orthographe.mjs <règle>` puis `node app/scripts/verifier-orthographe.mjs [<règle>]` (sans argument :
+  aussi les doublons entre règles ; 0 problème exigé). Proportions contrôlées : débutant/intermédiaire 40–75 % avec faute ; expert 15–40 %
+  justes et ≥ 25 % à plusieurs fautes. Chaque règle écrite par un agent puis relue phrase par phrase par un relecteur indépendant
+  (genre inconnu de je/tu/nous/vous et des noms épicènes évité, faute jamais lisible comme juste, aucune faute sur une graphie de 1990
+  ni sur un cas discuté). Les 1 000 phrases d'origine relues avec les mêmes critères. Test d'écran `e2e/orthographe.spec.js` : 3/3.
+  Choix à confirmer par Kamal : « avoir à faire à » compté faux (règle affaire) ; « après que + subjonctif » compté faux ;
+  « J'espère que tu ailles mieux » compté faux ; 6 paires de paronymes en plus de la liste ; « connection » compté faux.
 - Compteur hebdomadaire `semaine.compteurs.orthographe` déjà tenu, mais pas (encore) de défi de la semaine associé : ajouter une entrée
   au CATALOGUE de `lib/defisSemaine` changerait le tirage des défis de la semaine en cours pour tout le monde.

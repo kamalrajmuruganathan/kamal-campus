@@ -399,7 +399,7 @@ export default function Accueil({ navigation }) {
               const r = resumeOrtho(profil.orthographe, dateLocale(new Date()));
               if (r.aRevoir > 0) return `${r.aRevoir} règle${r.aRevoir > 1 ? 's' : ''} à revoir aujourd’hui`;
               if (r.maitrisees > 0) return `${r.maitrisees} règle${r.maitrisees > 1 ? 's' : ''} d’orthographe maîtrisée${r.maitrisees > 1 ? 's' : ''}`;
-              return 'Trouve la faute dans la phrase : 1 000 phrases, du CP à la Terminale';
+              return 'Trouve les fautes dans la phrase : 3 niveaux, du CP à la Terminale';
             })()}
             couleur={t.couleur.francais}
             onPress={() => navigation.navigate('Orthographe')}

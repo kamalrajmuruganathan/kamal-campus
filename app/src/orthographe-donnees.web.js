@@ -1,8 +1,11 @@
 /**
- * Chasse aux fautes (web) : un seul fichier public/donnees/orthographe.json (≈ 250 Ko, créé par
- * scripts/generer-index.mjs), téléchargé à l'ouverture de l'écran. Le service worker en garde une copie.
+ * Chasse aux fautes (web) : fichiers créés par scripts/generer-index.mjs dans public/donnees/orthographe/ :
+ *   index.json                  → { regles, compte: { <règle>: { debutant, intermediaire, expert } } }
+ *   <règle>.<niveau>.json       → [phrases] (chargé à la demande, gardé en mémoire)
+ * Le service worker garde une copie de ce qui a été chargé (hors connexion).
  */
-let promesse = null;
+let promesseIndex = null;
+const phrases = new Map();
 
 function base() {
   try {
@@ -15,12 +18,24 @@ function base() {
   }
 }
 
-/** Promesse de { regles, phrases: { <règle>: [...] } }, ou null (réseau indisponible). */
-export function chargerOrthographe() {
-  if (!promesse) {
-    promesse = fetch(`${base()}donnees/orthographe.json`)
-      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .catch(() => { promesse = null; return null; });
+const lire = (nom) => fetch(`${base()}donnees/orthographe/${nom}`).then((r) => {
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+});
+
+/** Promesse de { regles, compte }, ou null (réseau indisponible). */
+export function chargerIndexOrthographe() {
+  if (!promesseIndex) promesseIndex = lire('index.json').catch(() => { promesseIndex = null; return null; });
+  return promesseIndex;
+}
+
+/** Promesse des phrases d'une règle à un niveau (chaque phrase porte `regle`) ; [] si absentes ou réseau coupé. */
+export function chargerPhrasesOrthographe(regleId, difficulte) {
+  const cle = `${regleId}.${difficulte}`;
+  if (!phrases.has(cle)) {
+    phrases.set(cle, lire(`${cle}.json`)
+      .then((l) => l.map((p) => ({ ...p, regle: regleId })))
+      .catch(() => { phrases.delete(cle); return []; }));
   }
-  return promesse;
+  return phrases.get(cle);
 }

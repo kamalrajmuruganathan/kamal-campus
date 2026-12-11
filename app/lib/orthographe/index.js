@@ -1,13 +1,16 @@
 /**
  * Chasse aux fautes — logique pure (testable, sans React).
  *
- * Données : orthographe/regles.json (55 règles, du CP à la Terminale) et
- * orthographe/phrases/<regle>.json : { regle, phrases: [{ id, texte, faute, explication }] }
+ * Données : orthographe/regles.json (règles, du CP à la Terminale) et
+ * orthographe/phrases/<regle>/<lot>.json : { regle, phrases: [{ id, difficulte, texte, faute | fautes, explication }] }
+ *   - difficulte : 'debutant' | 'intermediaire' | 'expert' (niveau choisi par l'élève) ;
  *   - faute = null : la phrase est juste (l'élève doit répondre « Pas de faute ») ;
  *   - faute = { mot, correction, rang? } : `mot` (un ou plusieurs mots, séparés par une espace)
  *     est écrit dans `texte` à la place de `correction` ; `rang` = position (0, 1, 2…) du premier
  *     mot dans la phrase découpée, facultatif si `mot` n'y apparaît qu'une fois ; `correction`
- *     peut être vide (mot à supprimer : « pallier à un manque »).
+ *     peut être vide (mot à supprimer : « pallier à un manque ») ;
+ *   - fautes = [{ mot, correction, rang?, regle? }, …] (2 à 4) : niveau expert seulement, plusieurs fautes
+ *     (au moins une de la règle du fichier ; `regle` = autre règle concernée, facultatif).
  *
  * Fonctions :
  *   decouper(texte)            → mots touchables { texte, coeur } (ponctuation collée au mot voisin)
@@ -21,6 +24,21 @@
  */
 
 export const PAS_DE_FAUTE = -1;
+
+/** Niveaux de difficulté de la Chasse aux fautes (choisis par l'élève). */
+export const DIFFICULTES = ['debutant', 'intermediaire', 'expert'];
+export const LIBELLES_DIFFICULTE = { debutant: 'Débutant', intermediaire: 'Intermédiaire', expert: 'Expert' };
+export const DESCRIPTIONS_DIFFICULTE = {
+  debutant: 'Phrases simples : une faute ou aucune.',
+  intermediaire: 'Phrases plus difficiles : une faute ou aucune.',
+  expert: 'Phrases difficiles : aucune faute, une faute ou plusieurs fautes.',
+};
+
+/** Les fautes d'une phrase (liste, vide si la phrase est juste). */
+export function fautesDe(p) {
+  if (Array.isArray(p?.fautes)) return p.fautes;
+  return p?.faute ? [p.faute] : [];
+}
 
 /** Classes dans l'ordre (les voies technologiques suivent les mêmes règles que la voie générale). */
 export const NIVEAUX = ['cp', 'ce1', 'ce2', 'cm1', 'cm2', 'sixieme', 'cinquieme', 'quatrieme', 'troisieme', 'seconde', 'premiere', 'terminale'];
@@ -75,9 +93,8 @@ export function coeur(mot) {
 
 const nbMots = (s) => normaliser(s).split(' ').filter(Boolean).length;
 
-/** Position de la faute dans la phrase découpée : { debut, fin } (fin incluse), ou null. */
-export function localiserFaute(phrase, mots = decouper(phrase.texte)) {
-  const f = phrase.faute;
+/** Position d'une faute dans la phrase découpée : { debut, fin } (fin incluse), ou null. */
+function localiserUne(f, mots) {
   if (!f) return null;
   const cible = normaliser(f.mot);
   const n = nbMots(cible);
@@ -88,27 +105,66 @@ export function localiserFaute(phrase, mots = decouper(phrase.texte)) {
   return trouves.length === 1 ? { debut: trouves[0], fin: trouves[0] + n - 1 } : null;
 }
 
-/** Texte juste (la faute remplacée par sa correction, ponctuation conservée). */
+/** Position de la (première) faute : { debut, fin }, ou null. */
+export function localiserFaute(phrase, mots = decouper(phrase.texte)) {
+  return localiserUne(fautesDe(phrase)[0], mots);
+}
+
+/** Positions de toutes les fautes (dans l'ordre de la phrase), ou null si l'une est introuvable ou si deux se chevauchent. */
+export function localiserFautes(phrase, mots = decouper(phrase.texte)) {
+  const zones = [];
+  for (const f of fautesDe(phrase)) {
+    const z = localiserUne(f, mots);
+    if (!z) return null;
+    zones.push({ ...z, faute: f });
+  }
+  zones.sort((a, b) => a.debut - b.debut);
+  for (let i = 1; i < zones.length; i++) if (zones[i].debut <= zones[i - 1].fin) return null;
+  return zones;
+}
+
+/** Texte juste (chaque faute remplacée par sa correction, ponctuation conservée). */
 export function corriger(phrase) {
   const mots = decouper(phrase.texte);
-  const pos = localiserFaute(phrase, mots);
-  if (!pos) return phrase.texte;
-  const premier = mots[pos.debut].texte;
-  const dernier = mots[pos.fin].texte;
-  const avant = premier.slice(0, premier.search(LETTRE));
-  const finLettres = dernier.length - [...dernier].reverse().join('').search(LETTRE);
-  const apres = dernier.slice(finLettres);
-  const correction = String(phrase.faute.correction ?? '');
-  const remplacement = correction ? `${avant}${correction}${apres}` : `${avant}${apres}`.trim();
-  const res = [...mots.slice(0, pos.debut).map((m) => m.texte), remplacement, ...mots.slice(pos.fin + 1).map((m) => m.texte)];
+  const zones = localiserFautes(phrase, mots);
+  if (!zones || !zones.length) return phrase.texte;
+  const res = [];
+  let i = 0;
+  for (const z of zones) {
+    res.push(...mots.slice(i, z.debut).map((m) => m.texte));
+    const premier = mots[z.debut].texte;
+    const dernier = mots[z.fin].texte;
+    const avant = premier.slice(0, premier.search(LETTRE));
+    const finLettres = dernier.length - [...dernier].reverse().join('').search(LETTRE);
+    const apres = dernier.slice(finLettres);
+    const correction = String(z.faute.correction ?? '');
+    res.push(correction ? `${avant}${correction}${apres}` : `${avant}${apres}`.trim());
+    i = z.fin + 1;
+  }
+  res.push(...mots.slice(i).map((m) => m.texte));
   return res.filter(Boolean).join(' ').replace(/ ([,.])/g, '$1');
 }
 
-/** Bonne réponse ? `choix` = indice du mot touché, ou PAS_DE_FAUTE. */
+/** Bonne réponse (une seule faute au plus) ? `choix` = indice du mot touché, ou PAS_DE_FAUTE. */
 export function juger(phrase, choix) {
-  const pos = localiserFaute(phrase);
-  if (!pos) return choix === PAS_DE_FAUTE;
-  return Number.isInteger(choix) && choix >= pos.debut && choix <= pos.fin;
+  const zones = localiserFautes(phrase);
+  if (!zones || !zones.length) return choix === PAS_DE_FAUTE;
+  if (zones.length > 1) return false;
+  return Number.isInteger(choix) && choix >= zones[0].debut && choix <= zones[0].fin;
+}
+
+/**
+ * Niveau expert : l'élève touche tous les mots fautifs (aucun = « Pas de faute »).
+ * Juste si chaque faute est touchée (un de ses mots suffit) et si aucun mot juste n'est touché.
+ * → { juste, trouvees: [bool par faute, dans l'ordre de la phrase], enTrop: [indices touchés à tort] }
+ */
+export function jugerSelection(phrase, selection) {
+  const choisis = [...new Set((selection ?? []).filter(Number.isInteger))];
+  const zones = localiserFautes(phrase) ?? [];
+  const dans = (i) => zones.some((z) => i >= z.debut && i <= z.fin);
+  const trouvees = zones.map((z) => choisis.some((i) => i >= z.debut && i <= z.fin));
+  const enTrop = choisis.filter((i) => !dans(i)).sort((a, b) => a - b);
+  return { juste: trouvees.every(Boolean) && !enTrop.length, trouvees, enTrop };
 }
 
 // ─── Vérificateur (données) ──────────────────────────────────────────────────────
@@ -117,8 +173,9 @@ export function juger(phrase, choix) {
 export function verifierPhrase(p, regleId = null) {
   const pb = [];
   if (!p || typeof p !== 'object') return ['phrase absente'];
-  if (!/^[a-z0-9-]+-\d{2,3}$/.test(String(p.id ?? ''))) pb.push(`identifiant invalide : « ${p.id} »`);
-  if (regleId && !String(p.id ?? '').startsWith(`${regleId}-`)) pb.push(`identifiant « ${p.id} » sans le préfixe « ${regleId}- »`);
+  if (!/^[a-z0-9-]+-\d{2,5}$/.test(String(p.id ?? ''))) pb.push(`identifiant invalide : « ${p.id} »`);
+  if (regleId && !new RegExp(`^${regleId}-\\d{2,5}$`).test(String(p.id ?? ''))) pb.push(`identifiant « ${p.id} » : « ${regleId}- » suivi de chiffres attendu`);
+  if (!DIFFICULTES.includes(p.difficulte)) pb.push(`difficulte : « debutant », « intermediaire » ou « expert » attendu (« ${p.difficulte} »)`);
   const t = String(p.texte ?? '');
   if (!t.trim()) pb.push('texte vide');
   if (t !== t.trim() || / {2}/.test(t)) pb.push('espaces en trop');
@@ -128,22 +185,29 @@ export function verifierPhrase(p, regleId = null) {
   const mots = decouper(t);
   if (mots.length < 2) pb.push('phrase trop courte');
   if (mots.length > 30) pb.push('phrase trop longue (plus de 30 mots)');
-  if (p.faute !== null) {
-    const f = p.faute;
-    if (!f || typeof f !== 'object') pb.push('faute : objet attendu (ou null)');
-    else {
-      if (!normaliser(f.mot)) pb.push('faute.mot vide');
-      if (typeof f.correction !== 'string') pb.push('faute.correction : texte attendu');
-      if (normaliser(f.mot) === normaliser(f.correction)) pb.push('faute.mot identique à la correction');
-      const pos = localiserFaute(p, mots);
-      if (!pos) pb.push(Number.isInteger(f.rang)
+  const multiple = 'fautes' in p;
+  if (multiple && 'faute' in p) pb.push('« faute » et « fautes » ensemble : un seul des deux');
+  if (multiple) {
+    if (p.difficulte !== 'expert') pb.push('« fautes » (plusieurs fautes) : niveau expert seulement');
+    if (!Array.isArray(p.fautes) || p.fautes.length < 2 || p.fautes.length > 4) pb.push('« fautes » : liste de 2 à 4 fautes attendue');
+  } else if (p.faute !== null && (!p.faute || typeof p.faute !== 'object')) pb.push('faute : objet attendu (ou null)');
+  const liste = Array.isArray(p.fautes) ? p.fautes : (p.faute && typeof p.faute === 'object' ? [p.faute] : []);
+  let ok = true;
+  for (const f of liste) {
+    if (!f || typeof f !== 'object') { pb.push('faute : objet attendu'); ok = false; continue; }
+    if (!normaliser(f.mot)) pb.push('faute.mot vide');
+    if (typeof f.correction !== 'string') pb.push('faute.correction : texte attendu');
+    if (normaliser(f.mot) === normaliser(f.correction)) pb.push(`faute « ${f.mot} » identique à la correction`);
+    if (!localiserUne(f, mots)) {
+      ok = false;
+      pb.push(Number.isInteger(f.rang)
         ? `faute.mot « ${f.mot} » absent au rang ${f.rang} (mots : ${mots.map((m, i) => `${i}:${m.coeur}`).join(' ')})`
-        : `faute.mot « ${f.mot} » introuvable ou présent plusieurs fois (préciser rang)`);
-      else {
-        const juste = corriger(p);
-        if (normaliser(juste) === normaliser(t)) pb.push('la correction ne change pas la phrase');
-      }
+        : `faute.mot « ${f.mot} » introuvable ou présent plusieurs fois (préciser rang ; mots : ${mots.map((m, i) => `${i}:${m.coeur}`).join(' ')})`);
     }
+  }
+  if (ok && liste.length) {
+    if (!localiserFautes(p, mots)) pb.push('deux fautes se chevauchent');
+    else if (normaliser(corriger(p)) === normaliser(t)) pb.push('la correction ne change pas la phrase');
   }
   return pb;
 }
@@ -211,7 +275,11 @@ export function planDuJour(etat, regles, niveau, jour) {
  * règle imposée (`regleId`). Dans la règle : une phrase pas vue récemment, au hasard.
  * `alea` : fonction () => nombre dans [0, 1[ (Math.random par défaut, graine fixe dans les tests).
  */
-export function choisirPhrase({ etat, regles, phrasesParRegle, niveau, jour, regleId = null, exclure = [], alea = Math.random }) {
+export function choisirPhrase({ etat, regles, phrasesParRegle: tout, niveau, jour, regleId = null, exclure = [], alea = Math.random, difficulte = null }) {
+  // Niveau choisi : seulement les phrases de cette difficulté.
+  const phrasesParRegle = difficulte
+    ? Object.fromEntries(Object.entries(tout ?? {}).map(([id, l]) => [id, (l ?? []).filter((p) => p.difficulte === difficulte)]))
+    : (tout ?? {});
   let candidates;
   if (regleId) candidates = [regleId];
   else {
@@ -282,10 +350,36 @@ export function terminerSerie(etat, maintenant = Date.now()) {
   return { ...e, series: (e.series ?? 0) + 1, maj: maintenant };
 }
 
-/** XP d'une série : 2 par bonne réponse, +5 si la série est sans faute. */
-export function xpSerie(justes, total) {
+/** XP d'une série : par bonne réponse 2 (débutant), 3 (intermédiaire) ou 4 (expert), +5 si la série est sans faute. */
+export const XP_PAR_REPONSE = { debutant: 2, intermediaire: 3, expert: 4 };
+export function xpSerie(justes, total, difficulte = 'debutant') {
   if (!total) return 0;
-  return 2 * justes + (justes === total ? 5 : 0);
+  return (XP_PAR_REPONSE[difficulte] ?? 2) * justes + (justes === total ? 5 : 0);
+}
+
+/** Niveau choisi par l'élève (débutant par défaut). */
+export function difficulteDe(etat) {
+  return DIFFICULTES.includes(etat?.difficulte) ? etat.difficulte : 'debutant';
+}
+export function choisirDifficulte(etat, difficulte, maintenant = Date.now()) {
+  const e = etat && typeof etat === 'object' ? etat : etatVide();
+  if (!DIFFICULTES.includes(difficulte)) return e;
+  return { ...e, difficulte, difficulteMaj: maintenant, maj: Math.max(Number(e.maj) || 0, maintenant) };
+}
+
+/**
+ * Règles dont il faut charger les phrases pour la prochaine série (au plus `max`) : la règle imposée,
+ * sinon les règles en cours + celles à revoir ; si tout est maîtrisé, `max` règles du niveau au hasard.
+ */
+export function reglesACharger({ etat, regles, niveau, jour, regleId = null, max = 6, alea = Math.random }) {
+  if (regleId) return [regleId];
+  const { enCours, aRevoir, dispo } = planDuJour(etat, regles, niveau, jour);
+  const ids = [...new Set([...enCours, ...aRevoir].map((r) => r.id))];
+  if (ids.length) return ids.slice(0, Math.max(max, REGLES_EN_COURS + 3));
+  const pool = dispo.map((r) => r.id);
+  const choisis = [];
+  while (pool.length && choisis.length < max) choisis.push(pool.splice(Math.floor(alea() * pool.length), 1)[0]);
+  return choisis;
 }
 
 /** Résumé pour l'accueil et l'écran : règles maîtrisées / disponibles, à revoir aujourd'hui. */
@@ -330,7 +424,12 @@ export function fusionnerOrthographe(a, b) {
     .sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0))
     .slice(0, MAX_RECENTES);
   const n = (x) => Number(x) || 0;
+  // Niveau choisi : le plus récent (puis un choix fixe).
+  const choix = [ea, eb]
+    .filter((e) => DIFFICULTES.includes(e.difficulte))
+    .sort((x, y) => n(y.difficulteMaj) - n(x.difficulteMaj) || (x.difficulte < y.difficulte ? -1 : x.difficulte > y.difficulte ? 1 : 0))[0];
   return {
+    ...(choix ? { difficulte: choix.difficulte, difficulteMaj: n(choix.difficulteMaj) } : {}),
     regles,
     recentes,
     series: Math.max(n(ea.series), n(eb.series)),
