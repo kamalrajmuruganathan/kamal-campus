@@ -318,8 +318,13 @@ export function creerQuestion(mot, { langue, difficulte = 'debutant', lot = [], 
         const n = normaliser(f, langue);
         return n === nTrou || separerArticle(n, langue).nom === nTrou || (langue === 'anglais' && n.replace(/^to /, '') === nTrou);
       });
+      // Une variante d'un autre genre ou nombre (autre article) ferait accepter une phrase fausse
+      // (« eine Schnupfen », « la viso ») : dans une phrase à trous, seules les variantes au même article comptent.
+      const articleDe = (f) => (AVEC_ARTICLE.includes(langue) ? separerArticle(normaliser(f, langue), langue).article : '');
+      const articlePrincipal = articleDe(mot.mot);
       const attendus = egal
-        ? [trou, ...formes(mot).map((f) => (langue === 'anglais' ? f.replace(/^to /, '') : f)).filter((f) => normaliser(f, langue) !== nTrou)
+        ? [trou, ...formes(mot).filter((f) => articleDe(f) === articlePrincipal)
+          .map((f) => (langue === 'anglais' ? f.replace(/^to /, '') : f)).filter((f) => normaliser(f, langue) !== nTrou)
           .map((f) => (AVEC_ARTICLE.includes(langue) ? separerArticle(f, langue).nom : f))]
         : [trou];
       return {
