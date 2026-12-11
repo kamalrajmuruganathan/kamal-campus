@@ -515,6 +515,14 @@ export default function Accueil({ navigation }) {
           <View style={{ height: t.espace.m }} />
           <Carte
             t={t}
+            titre="📨 Inviter un ami"
+            sousTitre="Envoie-lui le lien de Kamal Campus par WhatsApp, SMS ou message"
+            couleur={t.couleur.succes}
+            onPress={() => navigation.navigate('InviterAmi')}
+          />
+          <View style={{ height: t.espace.m }} />
+          <Carte
+            t={t}
             titre={L('card.favoris.t')}
             sousTitre={L('card.favoris.s')}
             couleur={t.couleur.accent}

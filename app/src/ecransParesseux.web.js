@@ -98,6 +98,7 @@ export const Vacances = paresseux(() => import('./ecrans/Vacances'));
 export const DefisSemaine = paresseux(() => import('./ecrans/DefisSemaine'));
 export const TableauDeBord = paresseux(() => import('./ecrans/TableauDeBord'));
 export const Positionnement = paresseux(() => import('./ecrans/Positionnement'));
+export const InviterAmi = paresseux(() => import('./ecrans/InviterAmi'));
 
 // Capture d'image pour « Partager » (src/partage.js) : morceau à part lui aussi.
 chargeurs.push(() => import('react-native-view-shot'));

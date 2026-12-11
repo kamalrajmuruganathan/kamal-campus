@@ -39,6 +39,7 @@ import {
   LecteurEnigme, LecteurAllumettes, Resolveur, Duel, Ligue, Defi, Defis, Statistiques,
   RecapHebdo, ModeExamen, ExamenSurMesure, Podcast, Annales, Planning, APropos, Amis,
   Discussion, Controle, Classement, EspaceParent, EspaceEnseignant, MesClasses, Dictees, Orthographe, Vacances, DefisSemaine, TableauDeBord, Positionnement,
+  InviterAmi,
 } from './src/ecransParesseux';
 
 // Sur le web, Alert.alert de React Native ne fait rien (fonction vide de react-native-web) :
@@ -195,6 +196,7 @@ function Navigation() {
         <Pile.Screen name="DefisSemaine" component={DefisSemaine} options={{ title: 'Défis de la semaine' }} />
         <Pile.Screen name="TableauDeBord" component={TableauDeBord} options={{ title: 'Tableau de bord' }} />
         <Pile.Screen name="Positionnement" component={Positionnement} options={{ title: 'Test de positionnement' }} />
+        <Pile.Screen name="InviterAmi" component={InviterAmi} options={{ title: 'Inviter un ami' }} />
         <Pile.Screen name="Discussion" component={Discussion} options={({ route }) => ({ title: route.params?.pseudo ?? 'Discussion' })} />
       </Pile.Navigator>
       </View>
