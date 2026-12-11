@@ -3,7 +3,8 @@
  *
  * Données : conjugaison/verbes.json : { verbes: [{ infinitif, groupe (0 = être/avoir, 1, 2, 3), niveau (classe où le verbe
  * apparaît), difficulte (1, 2, 3), auxiliaire ('avoir' | 'etre'), participe (masculin singulier), pronominal?, hAspire?,
- * avoirPossible? (verbe de mouvement qui prend avoir avec un COD), personnes? (verbe impersonnel : [2]), infinitif1990?,
+ * avoirPossible? (verbe de mouvement qui prend avoir avec un COD), auxiliaireAdmis? (autre auxiliaire accepté sans être
+ * affiché : « il a apparu », vieilli), personnes? (verbe impersonnel : [2]), infinitif1990?,
  * formes: { present, imparfait, futur, passe-simple, conditionnel, subjonctif, imperatif } }] }.
  * Chaque tableau de formes a 6 cases (je, tu, il, nous, vous, ils) : null (forme absente), un texte, ou une liste de
  * graphies acceptées (la première est affichée ; ex. « paie » / « paye », « renouvelle » / « renouvèle » (1990)).
@@ -255,6 +256,10 @@ export function reponsesAcceptees(tables, q, options = {}) {
       }
     }
     affichees.push(phrase(s?.texte ?? PRONOMS[q.personne], g, q.temps, v?.hAspire).replace(/'/g, '’'));
+  }
+  // Autre auxiliaire admis (ex. « il a apparu », vieilli mais correct) : accepté sans être affiché.
+  if (v?.auxiliaireAdmis && !options.auxiliaire && TEMPS_PAR_ID[q.temps]?.compose) {
+    for (const a of reponsesAcceptees(tables, q, { ...options, auxiliaire: v.auxiliaireAdmis }).acceptees) acceptees.add(a);
   }
   return { attendue: affichees[0] ?? '', autres: affichees.slice(1), acceptees };
 }
@@ -721,6 +726,9 @@ export function verifierTables(tables) {
     if (v.pronominal && !/^(se |s')/.test(v.infinitif)) sig('verbe pronominal : l’infinitif doit commencer par « se » ou « s’ »');
     if (!v.pronominal && /^(se |s')/.test(v.infinitif)) sig('« pronominal: true » manquant');
     if (v.pronominal && v.auxiliaire !== 'etre') sig('un verbe pronominal se conjugue avec « être »');
+    if (v.auxiliaireAdmis != null && (!['avoir', 'etre'].includes(v.auxiliaireAdmis) || v.auxiliaireAdmis === v.auxiliaire || v.pronominal)) {
+      sig('auxiliaireAdmis : l’autre auxiliaire (« avoir » ou « etre »), pas pour un verbe pronominal');
+    }
     if (v.groupe === 0 && !['être', 'avoir'].includes(v.infinitif)) sig('groupe 0 réservé à être et avoir');
     for (const temps of TEMPS_SIMPLES) {
       const row = v.formes?.[temps];

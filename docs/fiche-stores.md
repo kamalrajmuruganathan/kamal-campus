@@ -45,7 +45,7 @@ Ce document contient tout le texte à copier dans **App Store Connect** (Apple) 
 
 ### Description longue (4 000 caractères maximum, Apple et Google)
 
-> Texte à coller tel quel (2 755 caractères).
+> Texte à coller tel quel (2 765 caractères).
 
 ```
 Kamal Campus t'aide à réviser tes cours, du CP à la Terminale, dans 21 matières : mathématiques, français, physique-chimie, SVT, histoire-géographie, langues vivantes, philosophie, SES, NSI…
@@ -76,7 +76,7 @@ AVEC LES AUTRES
 • Espace enseignant : un professeur crée une classe et donne des devoirs ; il ne voit que le pseudo et les résultats aux devoirs.
 
 HORS CONNEXION
-Les fiches, QCM et exercices sont dans l'appli : une fois connecté, tu peux réviser sans internet.
+Les fiches, QCM et exercices sont dans l'appli : après ta première connexion, tu peux réviser sans internet.
 
 SANS PUBLICITÉ
 Kamal Campus est gratuit, sans publicité, sans achat intégré et sans traceur publicitaire. Un compte (adresse e-mail et mot de passe) sert à enregistrer ta progression ; tu peux le supprimer à tout moment depuis l'appli. Si tu as moins de 15 ans, demande l'accord d'un parent avant de créer ton compte.

@@ -385,3 +385,17 @@ test('synchronisation : commutative, associative, idempotente, sans perte de com
   assert.equal(fusionnerConjugaison(null, undefined), undefined);
   assert.deepEqual(fusionnerConjugaison({ series: 2 }, null), { series: 2 });
 });
+
+test('relecture : « il a apparu » (vieilli) accepté sans être affiché ; impératif de vouloir, mourir, décevoir', () => {
+  const q = { verbe: 'apparaître', temps: 'passe-compose', personne: 2, sujet: 0 };
+  assert.equal(corriger(TABLES, q, 'il est apparu').juste, true);
+  assert.equal(corriger(TABLES, q, 'il a apparu').juste, true);
+  assert.deepEqual(corriger(TABLES, q, 'il a apparu').autres, []);
+  assert.equal(corriger(TABLES, { ...q, temps: 'plus-que-parfait', sujet: 1 }, 'elle était apparue').juste, true);
+  assert.equal(corriger(TABLES, { ...q, temps: 'plus-que-parfait', sujet: 1 }, 'elle était apparu').juste, false);
+  assert.equal(corriger(TABLES, { verbe: 'disparaître', temps: 'passe-compose', personne: 2, sujet: 0 }, 'il est disparu').juste, false);
+  assert.equal(corriger(TABLES, { verbe: 'vouloir', temps: 'imperatif', personne: 4, sujet: 0 }, 'veuillez').juste, true);
+  assert.equal(corriger(TABLES, { verbe: 'vouloir', temps: 'imperatif', personne: 4, sujet: 0 }, 'voulez').juste, true);
+  assert.equal(corriger(TABLES, { verbe: 'mourir', temps: 'imperatif', personne: 1, sujet: 0 }, 'meurs').juste, true);
+  assert.equal(corriger(TABLES, { verbe: 'décevoir', temps: 'imperatif', personne: 3, sujet: 0 }, 'décevons').juste, true);
+});

@@ -89,7 +89,7 @@ Pensez à lire le règlement du groupe avant de publier : certains groupes inter
 >
 > Pour chaque chapitre, l'élève trouve une fiche de cours, un QCM de 20 questions, des cartes de révision et 50 exercices avec leur corrigé détaillé ; pour environ 70 % des exercices, il tape sa réponse et l'appli la vérifie aussitôt. L'appli propose aussi des dictées (du CP à la 3ᵉ), des sujets type brevet et bac, et un carnet d'erreurs qui fait revenir les questions ratées.
 >
-> Pour les enseignants, un espace gratuit permet de créer une classe, que les élèves rejoignent avec un code et un pseudo, puis de donner des devoirs (fiche, QCM ou exercices d'un chapitre) et de voir qui les a faits, avec quel score. L'enseignant ne voit que le pseudo et les résultats à ses devoirs : l'école n'a aucune donnée d'élève à collecter.
+> Pour les enseignants, un espace gratuit permet de créer une classe, que les élèves rejoignent avec un code et un pseudo, puis de donner des devoirs (fiche, QCM ou exercices d'un chapitre, ou série de chasse aux fautes sur une règle d'orthographe) et de voir qui les a faits, avec quel score. L'enseignant ne voit que le pseudo et les résultats à ses devoirs : l'école n'a aucune donnée d'élève à collecter.
 >
 > Je tiens à être transparent :
 > - Kamal Campus est un projet indépendant, sans lien avec l'Éducation nationale ni avec un éditeur scolaire ;

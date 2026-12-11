@@ -18,7 +18,7 @@ import {
 
 export const MESSAGE_NON_ACTIVE = 'Espace enseignant pas encore activé : le script outils/sql/espace_enseignant.sql doit d’abord être exécuté dans Supabase.';
 /** Devoirs de chasse aux fautes : outils/sql/devoirs_orthographe.sql pas encore exécuté. */
-export const MESSAGE_ORTHO_NON_ACTIVE = 'Les devoirs de chasse aux fautes ne sont pas encore activés. Ils seront disponibles très bientôt. (Pour l’administrateur : exécuter le script outils/sql/devoirs_orthographe.sql dans Supabase.)';
+export const MESSAGE_ORTHO_NON_ACTIVE = 'Les devoirs de chasse aux fautes ne sont pas encore activés. (Pour l’administrateur : exécuter le script outils/sql/devoirs_orthographe.sql dans Supabase.)';
 
 function erreurLisible(error) {
   if (estNonActive(error)) {

@@ -187,7 +187,7 @@ export default function CalculMental({ navigation }) {
     if (!saisie.trim()) return;
     const j = juger(question, saisie);
     if (!j.lisible) {
-      setMessage(`Écris un nombre, par exemple 12${touches.virgule ? ', 3,5' : ''}${touches.fraction ? ' ou 3/4' : ''}.`);
+      setMessage(`Écris un nombre, par exemple 12${touches.virgule ? `${touches.fraction ? `${NB};` : ' ou'} 3,5` : ''}${touches.fraction ? ' ou 3/4' : ''}.`);
       return;
     }
     const entree = { question, saisie: saisie.trim(), juste: j.juste };

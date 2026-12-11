@@ -25,7 +25,7 @@ const AIDE = {
   xp: { texte: 'Tous les XP gagnés cette semaine comptent, sauf les bonus des défis.' },
   enigmes: { texte: 'Seules les énigmes résolues comptent.', ecran: 'Enigmes', bouton: 'Énigmes' },
   orthoJustes: { texte: 'Chaque phrase bien corrigée compte : toutes ses fautes trouvées, ou « Pas de faute » si elle est juste.', ecran: 'Orthographe', bouton: 'Chasse aux fautes' },
-  orthoParfaite: { texte: 'Une série de 10 phrases sans aucune erreur, quel que soit le niveau choisi.', ecran: 'Orthographe', bouton: 'Chasse aux fautes' },
+  orthoParfaite: { texte: 'Une série terminée sans aucune erreur (au moins 5 phrases), quel que soit le niveau choisi.', ecran: 'Orthographe', bouton: 'Chasse aux fautes' },
 };
 
 export default function DefisSemaine({ navigation }) {

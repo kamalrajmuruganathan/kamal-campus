@@ -40,7 +40,7 @@ export function messageErreurSuppression(error) {
   if (fonctionAbsente(error)) return MESSAGE_NON_ACTIVE;
   const txt = String(error.message || '');
   if (/fetch|network|timeout/i.test(txt)) {
-    return 'Pas de connexion Internet : ton compte n’a pas été supprimé. Réessaie une fois connecté.';
+    return 'Pas de connexion Internet : ton compte n’a pas été supprimé. Réessaie quand la connexion sera revenue.';
   }
   if (error.code === '42501' || /jwt|connexion nécessaire|not authenticated/i.test(txt)) {
     return 'Ta session a expiré : reconnecte-toi, puis recommence.';

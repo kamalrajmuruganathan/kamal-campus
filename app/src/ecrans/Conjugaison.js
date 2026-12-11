@@ -322,6 +322,8 @@ export default function Conjugaison({ navigation }) {
             <Text style={{ color: C.texte, fontSize: t.police.normale }}>
               {'Conjugue '}
               <Text style={{ fontWeight: '800' }}>{joli(verbe.infinitif)}</Text>
+              {/* « Elle a sorti la valise » : avec un complément, ces verbes prennent « avoir ». */}
+              {verbe.avoirPossible && temps.compose ? ' (sans complément)' : ''}
               {` ${auTemps(temps.libelle).replace(temps.libelle, '')}`}
               <Text style={{ fontWeight: '800' }}>{temps.libelle}</Text>
               {imperatif ? `, ${LIBELLES_PERSONNE[question.personne]}.` : '.'}
@@ -459,7 +461,7 @@ export default function Conjugaison({ navigation }) {
         </View>
 
         <Text style={{ color: C.texte, fontSize: t.police.normale, marginTop: t.espace.l }}>
-          Écris la forme du verbe (tu peux taper le sujet ou non). Les accents comptent. Un temps est maîtrisé après 5 bonnes réponses de suite ; les questions ratées reviennent dans les séries suivantes.
+          Écris la forme du verbe (tu peux taper le sujet ou non). Les accents comptent. Un temps est maîtrisé après 5 bonnes réponses de suite (et au moins 8 réponses) ; les questions ratées reviennent dans les séries suivantes.
         </Text>
         <Text style={{ color: C.attenue, fontSize: t.police.petite ?? 14, marginTop: t.espace.s }}>
           {`${LIBELLES_NIVEAU[niveau] ?? niveau} · ${r.maitrises} temps maîtrisé${r.maitrises > 1 ? 's' : ''} sur ${r.total}`}
