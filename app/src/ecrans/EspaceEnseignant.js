@@ -5,12 +5,14 @@
  *  - crée une classe et donne son code de 6 caractères à ses élèves ;
  *  - voit la liste des élèves (le pseudo qu'ils ont choisi, rien d'autre) ;
  *  - donne des devoirs : niveau → matière → chapitre, type (fiche + QCM, QCM,
- *    exercices), date limite, consigne ;
+ *    exercices), date limite, consigne ; ou une chasse aux fautes : classe → règle,
+ *    niveau (Débutant, Intermédiaire, Expert), nombre de phrases, date limite ;
  *  - suit les résultats : taux de devoirs faits, moyenne par devoir, élèves en
  *    retard, chapitres difficiles, tableau élève par élève (copiable en CSV).
  *
  * Données : outils/sql/espace_enseignant.sql (si le script n'a pas encore été
- * exécuté, un message clair s'affiche). Logique : lib/enseignant.
+ * exécuté, un message clair s'affiche ; de même pour outils/sql/devoirs_orthographe.sql,
+ * à la création d'un devoir de chasse aux fautes). Logique : lib/enseignant.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -21,15 +23,18 @@ import { couleurMatiere } from '../theme';
 import { useAuth } from '../cloud/AuthContexte';
 import {
   creerClasse, listerMesClassesEnseignant, modifierClasse, nouveauCodeClasse, supprimerClasse,
-  lireTableauClasse, retirerEleve, creerDevoir, supprimerDevoir,
+  lireTableauClasse, retirerEleve, creerDevoir, creerDevoirOrthographe, supprimerDevoir,
 } from '../cloud/enseignant';
+import { useReglesOrthographe } from '../useReglesOrthographe';
 import { CHAPITRES, chapitreParId, LIBELLES_MATIERE, LIBELLES_NIVEAU, LIBELLES_PARCOURS, niveaux } from '../contenu-index';
 import { dateLocale } from '../../lib/serie';
 import { optionsDates } from '../../lib/controle';
 import {
   tableauDeBord, exporterCsv, erreurNomClasse, erreurNomEnseignant, erreurConsigne, erreurDateLimite,
   libelleDevoir, echeanceEnLettres, dateDevoir, pourcent, LIBELLES_STATUT, TYPES_DEVOIR, LIMITES,
+  titreDevoir, regleDeChapitre, erreurDevoirOrthographe, NB_PHRASES_DEFAUT, NB_PHRASES_OPTIONS,
 } from '../../lib/enseignant';
+import { DIFFICULTES, LIBELLES_DIFFICULTE, DESCRIPTIONS_DIFFICULTE, NIVEAUX as NIVEAUX_ORTHO, rangNiveau } from '../../lib/orthographe';
 import { avertir, confirmer, copierTexte, CarteE, BoutonE, Puce, Champ, Encadre, TitreSection } from '../composants/EnseignantCommuns';
 
 const WEB = Platform.OS === 'web';
@@ -38,6 +43,18 @@ const nomMatiere = (m) => LIBELLES_MATIERE[m] ?? m;
 const titreChapitre = (id) => chapitreParId(id)?.titre ?? id;
 const pluriel = (n, mot, motPluriel = `${mot}s`) => `${n} ${n > 1 ? motPluriel : mot}`;
 const majuscule = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+
+/** Titres lisibles des devoirs : chapitre, ou règle de la chasse aux fautes. */
+function nomsDevoirs(titreRegle) {
+  const titre = (d) => titreDevoir(d, { titreChapitre, titreRegle });
+  // Clé de regroupement (chapitres difficiles) : « orthographe-<règle> » ou un vrai chapitre.
+  const sujet = (id) => {
+    const regle = regleDeChapitre(id);
+    return regle ? `Chasse aux fautes : « ${titreRegle(regle)} »` : titreChapitre(id);
+  };
+  const libelle = (d) => libelleDevoir(d, { titreRegle, avecRegle: false });
+  return { titre, sujet, libelle };
+}
 
 /** « 3 nov. » */
 function dateCourte(iso) {
@@ -255,6 +272,8 @@ function DetailClasse({ t, classe, retour, rechargerListe, gererErreur }) {
 
   const tableau = useMemo(() => (donnees ? tableauDeBord(donnees, aujourdhui) : null), [donnees, aujourdhui]);
   const info = donnees?.classe || classe;
+  const ortho = useReglesOrthographe(true);
+  const noms = useMemo(() => nomsDevoirs(ortho.titreRegle), [ortho.titreRegle]);
 
   async function partagerCode() {
     const texte = `Rejoins ma classe « ${info.nom} » sur Kamal Campus : ouvre « Mes classes » et tape le code ${info.code}.`;
@@ -315,9 +334,9 @@ function DetailClasse({ t, classe, retour, rechargerListe, gererErreur }) {
       {!tableau ? (
         <ActivityIndicator style={{ marginTop: t.espace.xl }} color={C.accent} />
       ) : onglet === 'tableau' ? (
-        <Resultats t={t} tableau={tableau} aujourdhui={aujourdhui} recharger={charger} allerDevoirs={() => setOnglet('devoirs')} />
+        <Resultats t={t} tableau={tableau} noms={noms} aujourdhui={aujourdhui} recharger={charger} allerDevoirs={() => setOnglet('devoirs')} />
       ) : onglet === 'devoirs' ? (
-        <Devoirs t={t} classe={info} donnees={donnees} aujourdhui={aujourdhui} recharger={async () => { await charger(); await rechargerListe(); }} gererErreur={gererErreur} />
+        <Devoirs t={t} classe={info} donnees={donnees} noms={noms} ortho={ortho} aujourdhui={aujourdhui} recharger={async () => { await charger(); await rechargerListe(); }} gererErreur={gererErreur} />
       ) : (
         <Eleves t={t} donnees={donnees} recharger={async () => { await charger(); await rechargerListe(); }} gererErreur={gererErreur} />
       )}
@@ -329,7 +348,7 @@ function DetailClasse({ t, classe, retour, rechargerListe, gererErreur }) {
 
 // ── Onglet « Résultats » ────────────────────────────────────────────────────
 
-function Resultats({ t, tableau, aujourdhui, recharger, allerDevoirs }) {
+function Resultats({ t, tableau, noms, aujourdhui, recharger, allerDevoirs }) {
   const C = t.couleur;
   const [ouvert, setOuvert] = useState(null);
 
@@ -350,7 +369,7 @@ function Resultats({ t, tableau, aujourdhui, recharger, allerDevoirs }) {
   }
 
   async function copierCsv() {
-    const csv = exporterCsv(tableau, titreChapitre);
+    const csv = exporterCsv(tableau, (_id, d) => noms.titre(d));
     if (await copierTexte(csv)) avertir('Résultats copiés', 'Collez-les dans un tableur (séparateur « ; »).');
     else if (!WEB) { try { await Share.share({ message: csv }); } catch { /* rien */ } }
     else avertir('Copie impossible', 'Votre navigateur n’autorise pas la copie.');
@@ -371,7 +390,7 @@ function Resultats({ t, tableau, aujourdhui, recharger, allerDevoirs }) {
             {tableau.elevesEnRetard.map((x) => (
               <Text key={x.eleve.id} style={{ color: C.texte, fontSize: t.police.petite, lineHeight: 21 }}>
                 <Text style={{ fontWeight: '800' }}>{x.eleve.pseudo}</Text>
-                {' : '}{x.devoirs.map((d) => titreChapitre(d.chapitre_id)).join(', ')}
+                {' : '}{x.devoirs.map((d) => noms.titre(d)).join(', ')}
               </Text>
             ))}
           </CarteE>
@@ -384,7 +403,7 @@ function Resultats({ t, tableau, aujourdhui, recharger, allerDevoirs }) {
           <CarteE t={t}>
             {tableau.chapitresDifficiles.map((c) => (
               <Text key={c.chapitreId} style={{ color: C.texte, fontSize: t.police.petite, lineHeight: 21 }}>
-                {titreChapitre(c.chapitreId)} : <Text style={{ fontWeight: '800', color: C.erreur }}>{pourcent(c.moyenne)}</Text>
+                {noms.sujet(c.chapitreId)} : <Text style={{ fontWeight: '800', color: C.erreur }}>{pourcent(c.moyenne)}</Text>
                 {` de réussite en moyenne (${pluriel(c.nbResultats, 'résultat')})`}
               </Text>
             ))}
@@ -404,9 +423,9 @@ function Resultats({ t, tableau, aujourdhui, recharger, allerDevoirs }) {
         return (
           <CarteE key={d.id} t={t} style={{ marginBottom: t.espace.s, borderLeftWidth: 4, borderLeftColor: chap ? couleurMatiere(t, chap.matiere) : C.accent }}>
             <Pressable onPress={() => setOuvert(deplie ? null : d.id)} accessibilityRole="button" accessibilityState={{ expanded: deplie }}>
-              <Text style={{ color: C.texte, fontWeight: '800', fontSize: t.police.normale }}>{titreChapitre(d.chapitre_id)}</Text>
+              <Text style={{ color: C.texte, fontWeight: '800', fontSize: t.police.normale }}>{noms.titre(d)}</Text>
               <Text style={{ color: C.attenue, fontSize: t.police.minuscule, marginTop: 2 }}>
-                {libelleDevoir(d)} · {echu ? `était pour le ${dateDevoir(d.pour_le)}` : majuscule(echeanceEnLettres(d.pour_le, aujourdhui))}
+                {noms.libelle(d)} · {echu ? `était pour le ${dateDevoir(d.pour_le)}` : majuscule(echeanceEnLettres(d.pour_le, aujourdhui))}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 10 }}>
                 <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: C.trait, overflow: 'hidden' }}>
@@ -460,7 +479,8 @@ function Resultats({ t, tableau, aujourdhui, recharger, allerDevoirs }) {
       </View>
       <Text style={{ color: C.attenue, fontSize: t.police.minuscule, marginTop: t.espace.s, lineHeight: 16 }}>
         QCM : meilleur score de l’élève. Exercices : exercices réussis sur exercices faits ; le devoir compte comme fait
-        quand le nombre d’exercices demandé est atteint.
+        quand le nombre d’exercices demandé est atteint. Chasse aux fautes : meilleur score de l’élève (bonnes réponses
+        sur le nombre de phrases).
       </Text>
     </View>
   );
@@ -478,13 +498,13 @@ function Chiffre({ t, valeur, legende, couleur }) {
 
 // ── Onglet « Devoirs » ──────────────────────────────────────────────────────
 
-function Devoirs({ t, classe, donnees, aujourdhui, recharger, gererErreur }) {
+function Devoirs({ t, classe, donnees, noms, ortho, aujourdhui, recharger, gererErreur }) {
   const C = t.couleur;
   const [creation, setCreation] = useState(false);
   const devoirs = donnees?.devoirs || [];
 
   function supprimer(d) {
-    confirmer('Supprimer ce devoir ?', `« ${titreChapitre(d.chapitre_id)} » et les résultats des élèves à ce devoir seront effacés.`, 'Supprimer', async () => {
+    confirmer('Supprimer ce devoir ?', `« ${noms.titre(d)} » et les résultats des élèves à ce devoir seront effacés.`, 'Supprimer', async () => {
       try { await supprimerDevoir(d.id); await recharger(); }
       catch (e) { gererErreur(e, 'Supprimer le devoir'); }
     });
@@ -495,7 +515,7 @@ function Devoirs({ t, classe, donnees, aujourdhui, recharger, gererErreur }) {
       {classe.archivee ? (
         <Encadre t={t} ton="alerte" texte="Classe archivée : rouvrez-la (en bas de la page) pour donner un nouveau devoir." />
       ) : creation ? (
-        <NouveauDevoir t={t} classe={classe} aujourdhui={aujourdhui} annuler={() => setCreation(false)}
+        <NouveauDevoir t={t} classe={classe} ortho={ortho} aujourdhui={aujourdhui} annuler={() => setCreation(false)}
           cree={async () => { setCreation(false); await recharger(); }} gererErreur={gererErreur} />
       ) : (
         <BoutonE t={t} libelle="+ Donner un devoir" onPress={() => setCreation(true)} />
@@ -504,12 +524,12 @@ function Devoirs({ t, classe, donnees, aujourdhui, recharger, gererErreur }) {
       {devoirs.length ? <TitreSection t={t}>DEVOIRS DONNÉS ({devoirs.length})</TitreSection> : null}
       {devoirs.map((d) => (
         <CarteE key={d.id} t={t} style={{ marginBottom: t.espace.s }}>
-          <Text style={{ color: C.texte, fontWeight: '800', fontSize: t.police.normale }}>{titreChapitre(d.chapitre_id)}</Text>
+          <Text style={{ color: C.texte, fontWeight: '800', fontSize: t.police.normale }}>{noms.titre(d)}</Text>
           <Text style={{ color: C.attenue, fontSize: t.police.minuscule, marginTop: 2 }}>
-            {(TYPES_DEVOIR[d.type] || TYPES_DEVOIR.qcm).icone} {libelleDevoir(d)} · pour le {dateDevoir(d.pour_le)}
+            {(TYPES_DEVOIR[d.type] || TYPES_DEVOIR.qcm).icone} {noms.libelle(d)} · pour le {dateDevoir(d.pour_le)}
           </Text>
           {d.consigne ? <Text style={{ color: C.texte, fontSize: t.police.petite, marginTop: 6, fontStyle: 'italic', lineHeight: 19 }}>« {d.consigne} »</Text> : null}
-          <Pressable onPress={() => supprimer(d)} accessibilityRole="button" accessibilityLabel={`Supprimer le devoir ${titreChapitre(d.chapitre_id)}`} style={{ alignSelf: 'flex-start', paddingVertical: 6, marginTop: 4 }}>
+          <Pressable onPress={() => supprimer(d)} accessibilityRole="button" accessibilityLabel={`Supprimer le devoir ${noms.titre(d)}`} style={{ alignSelf: 'flex-start', paddingVertical: 6, marginTop: 4 }}>
             <Text style={{ color: C.erreur, fontWeight: '700', fontSize: t.police.petite }}>Supprimer</Text>
           </Pressable>
         </CarteE>
@@ -518,7 +538,30 @@ function Devoirs({ t, classe, donnees, aujourdhui, recharger, gererErreur }) {
   );
 }
 
-function NouveauDevoir({ t, classe, aujourdhui, annuler, cree, gererErreur }) {
+function NouveauDevoir({ t, classe, ortho, aujourdhui, annuler, cree, gererErreur }) {
+  const C = t.couleur;
+  const [genre, setGenre] = useState('chapitre'); // chapitre | orthographe
+  const choixGenre = (
+    <>
+      <Text style={{ color: C.texte, fontWeight: '800', fontSize: t.police.moyenne }}>Nouveau devoir</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: t.espace.s }}>
+        <Puce t={t} libelle="📚 Un chapitre" accessibilityLabel="Devoir sur un chapitre" actif={genre === 'chapitre'} onPress={() => setGenre('chapitre')} />
+        <Puce t={t} libelle="🔎 Chasse aux fautes" accessibilityLabel="Devoir de chasse aux fautes" actif={genre === 'orthographe'} onPress={() => setGenre('orthographe')} />
+      </View>
+    </>
+  );
+  if (genre === 'orthographe') {
+    return (
+      <CarteE t={t}>
+        {choixGenre}
+        <NouveauDevoirOrthographe t={t} classe={classe} ortho={ortho} aujourdhui={aujourdhui} annuler={annuler} cree={cree} gererErreur={gererErreur} />
+      </CarteE>
+    );
+  }
+  return <NouveauDevoirChapitre t={t} classe={classe} entete={choixGenre} aujourdhui={aujourdhui} annuler={annuler} cree={cree} gererErreur={gererErreur} />;
+}
+
+function NouveauDevoirChapitre({ t, classe, entete, aujourdhui, annuler, cree, gererErreur }) {
   const C = t.couleur;
   const listeNiveaux = useMemo(() => niveaux(), []);
   const [niveau, setNiveau] = useState(classe.niveau && listeNiveaux.includes(classe.niveau) ? classe.niveau : null);
@@ -572,7 +615,7 @@ function NouveauDevoir({ t, classe, aujourdhui, annuler, cree, gererErreur }) {
 
   return (
     <CarteE t={t}>
-      <Text style={{ color: C.texte, fontWeight: '800', fontSize: t.police.moyenne }}>Nouveau devoir</Text>
+      {entete}
 
       <TitreSection t={t}>1. NIVEAU</TitreSection>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -644,6 +687,129 @@ function NouveauDevoir({ t, classe, aujourdhui, annuler, cree, gererErreur }) {
         <BoutonE t={t} libelle={occupe ? 'Un instant…' : 'Donner le devoir'} onPress={valider} desactive={occupe || !chapitre || !pourLe} style={{ flex: 1 }} />
       </View>
     </CarteE>
+  );
+}
+
+// ── Nouveau devoir de chasse aux fautes ─────────────────────────────────────
+
+/** Classe de la chasse aux fautes correspondant au niveau de la classe (voies techno → voie générale). */
+function classeOrtho(niveau) {
+  if (!niveau) return null;
+  const n = NIVEAUX_ORTHO[rangNiveau(niveau)];
+  return NIVEAUX_ORTHO.includes(niveau) || /-techno$/.test(niveau) ? n : null;
+}
+
+function NouveauDevoirOrthographe({ t, classe, ortho, aujourdhui, annuler, cree, gererErreur }) {
+  const C = t.couleur;
+  const [classeRegles, setClasseRegles] = useState(classeOrtho(classe.niveau));
+  const [regle, setRegle] = useState(null);
+  const [niveau, setNiveau] = useState('debutant');
+  const [nb, setNb] = useState(NB_PHRASES_DEFAUT);
+  const [pourLe, setPourLe] = useState(null);
+  const [consigne, setConsigne] = useState('');
+  const [occupe, setOccupe] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  const regles = useMemo(() => ortho.regles.filter((r) => r.niveau === classeRegles), [ortho.regles, classeRegles]);
+  const compte = regle ? ortho.compte[regle] ?? {} : {};
+  const dispo = compte[niveau] ?? 0;
+  const dates = useMemo(() => optionsDates(aujourdhui, 14), [aujourdhui]);
+  const regleChoisie = regle ? ortho.regles.find((r) => r.id === regle) : null;
+
+  async function valider() {
+    setMessage(null);
+    const err = erreurDevoirOrthographe({ regle, niveau, nbPhrases: nb }, regle ? compte : null)
+      || erreurDateLimite(pourLe, aujourdhui) || erreurConsigne(consigne);
+    if (err) { setMessage({ ton: 'alerte', texte: err }); return; }
+    setOccupe(true);
+    try {
+      await creerDevoirOrthographe({ classeId: classe.id, regle, niveau, nbPhrases: nb, pourLe, consigne: consigne.trim() });
+      await cree();
+    } catch (e) {
+      if (e?.orthoNonActive) setMessage({ ton: 'alerte', titre: 'Pas encore activé', texte: e.message });
+      else if (e?.nonActive) gererErreur(e, 'Nouveau devoir');
+      else setMessage({ ton: 'alerte', texte: e?.message || 'Erreur inattendue.' });
+    } finally { setOccupe(false); }
+  }
+
+  if (!ortho.pret) {
+    return ortho.echec
+      ? <Encadre t={t} ton="alerte" style={{ marginTop: t.espace.m }} texte="Impossible de charger les règles de la chasse aux fautes. Vérifiez votre connexion puis réessayez." />
+      : <ActivityIndicator style={{ marginTop: t.espace.l }} color={C.accent} />;
+  }
+
+  return (
+    <View>
+      <Text style={{ color: C.attenue, fontSize: t.police.petite, marginTop: 4, lineHeight: 19 }}>
+        Les élèves font une série de la chasse aux fautes sur une seule règle : repérer les fautes dans chaque phrase (ou
+        dire qu’il n’y en a pas). Vous voyez leur score : bonnes réponses sur le nombre de phrases.
+      </Text>
+
+      <TitreSection t={t}>1. CLASSE DE LA RÈGLE</TitreSection>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        {NIVEAUX_ORTHO.map((n) => (
+          <Puce key={n} t={t} libelle={nomNiveau(n)} actif={classeRegles === n} onPress={() => { setClasseRegles(n); setRegle(null); }} />
+        ))}
+      </View>
+
+      {classeRegles ? (
+        <>
+          <TitreSection t={t}>2. RÈGLE</TitreSection>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {regles.map((r) => <Puce key={r.id} t={t} libelle={r.titre} actif={regle === r.id} onPress={() => setRegle(r.id)} />)}
+          </View>
+          {regleChoisie ? <Text style={{ color: C.attenue, fontSize: t.police.minuscule, lineHeight: 16 }}>{regleChoisie.regle}</Text> : null}
+        </>
+      ) : null}
+
+      {regle ? (
+        <>
+          <TitreSection t={t}>3. NIVEAU</TitreSection>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {DIFFICULTES.map((d) => (
+              <Puce key={d} t={t} libelle={LIBELLES_DIFFICULTE[d]} accessibilityLabel={`Niveau ${LIBELLES_DIFFICULTE[d]}`} actif={niveau === d} onPress={() => setNiveau(d)} />
+            ))}
+          </View>
+          <Text style={{ color: dispo ? C.attenue : C.erreur, fontSize: t.police.minuscule, lineHeight: 16 }}>
+            {dispo
+              ? `${DESCRIPTIONS_DIFFICULTE[niveau]} ${dispo} phrase${dispo > 1 ? 's' : ''} disponible${dispo > 1 ? 's' : ''} à ce niveau.`
+              : `Pas encore de phrases au niveau ${LIBELLES_DIFFICULTE[niveau]} pour cette règle : choisissez un autre niveau.`}
+          </Text>
+
+          <TitreSection t={t}>4. NOMBRE DE PHRASES</TitreSection>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {NB_PHRASES_OPTIONS.map((n) => (
+              <Puce key={n} t={t} libelle={String(n)} accessibilityLabel={`${n} phrases`} actif={nb === n} onPress={() => setNb(n)} />
+            ))}
+          </View>
+
+          <TitreSection t={t}>5. POUR LE</TitreSection>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {dates.map((o) => <Puce key={o.date} t={t} libelle={o.libelle} accessibilityLabel={`${o.libelle}, ${o.detail}`} actif={pourLe === o.date} onPress={() => setPourLe(o.date)} />)}
+          </View>
+          {pourLe ? <Text style={{ color: C.attenue, fontSize: t.police.minuscule }}>Date limite : {dateDevoir(pourLe)}</Text> : null}
+
+          <Champ
+            t={t}
+            libelle="Consigne (facultatif)"
+            value={consigne}
+            onChangeText={setConsigne}
+            placeholder="Ex. : Relire la règle avant de commencer."
+            multiline
+            maxLength={LIMITES.consigne}
+            aide={`${consigne.length}/${LIMITES.consigne} caractères`}
+            style={{ marginTop: t.espace.m }}
+          />
+        </>
+      ) : null}
+
+      {message ? <Encadre t={t} ton={message.ton} titre={message.titre} texte={message.texte} style={{ marginTop: t.espace.m }} /> : null}
+
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: t.espace.l }}>
+        <BoutonE t={t} libelle="Annuler" secondaire onPress={annuler} style={{ flex: 1 }} />
+        <BoutonE t={t} libelle={occupe ? 'Un instant…' : 'Donner le devoir'} onPress={valider} desactive={occupe || !regle || !pourLe || !dispo} style={{ flex: 1 }} />
+      </View>
+    </View>
   );
 }
 

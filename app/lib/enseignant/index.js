@@ -20,6 +20,7 @@
  */
 
 import { ecartJours, dateEnLettres } from '../controle/index.js';
+import { DIFFICULTES, LIBELLES_DIFFICULTE } from '../orthographe/index.js';
 
 const NBSP = ' ';
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -107,7 +108,45 @@ export const TYPES_DEVOIR = {
   fiche: { icone: '📖', court: 'Fiche + QCM', libelle: 'Lire la fiche puis faire le QCM' },
   qcm: { icone: '📝', court: 'QCM', libelle: 'Faire le QCM' },
   exercices: { icone: '✏️', court: 'Exercices', libelle: 'Faire des exercices' },
+  orthographe: { icone: '🔎', court: 'Chasse aux fautes', libelle: 'Chasse aux fautes' },
 };
+
+// ── Devoirs de chasse aux fautes ────────────────────────────────────────────
+// Une règle (orthographe/regles.json), un niveau (debutant, intermediaire,
+// expert), un nombre de phrases (rangé dans nb_exercices côté SQL).
+// chapitre_id vaut « orthographe-<règle> » (clé stable, jamais un vrai chapitre).
+
+export const PREFIXE_ORTHOGRAPHE = 'orthographe-';
+export const NB_PHRASES_DEFAUT = 10;
+export const NB_PHRASES_OPTIONS = [5, 10, 15, 20];
+const REGLE_RE = /^[a-z0-9-]{1,100}$/;
+
+/** Vrai pour un devoir de chasse aux fautes. */
+export const estOrthographe = (devoir) => devoir?.type === 'orthographe';
+
+/** Clé « chapitre » d'un devoir de chasse aux fautes. */
+export const chapitreOrthographe = (regle) => `${PREFIXE_ORTHOGRAPHE}${regle}`;
+
+/** Règle d'une clé « orthographe-<règle> », ou null pour un vrai chapitre. */
+export function regleDeChapitre(id) {
+  const s = String(id ?? '');
+  return s.startsWith(PREFIXE_ORTHOGRAPHE) ? s.slice(PREFIXE_ORTHOGRAPHE.length) || null : null;
+}
+
+/** Nombre de phrases demandé (1 à 20, 10 par défaut). */
+export function nbPhrases(devoir) {
+  const n = Math.round(Number(devoir?.nb_exercices));
+  return Number.isFinite(n) && n >= 1 ? Math.min(n, 20) : NB_PHRASES_DEFAUT;
+}
+
+/** Message d'erreur pour un devoir de chasse aux fautes, ou null. `compte` = phrases disponibles par niveau (facultatif). */
+export function erreurDevoirOrthographe({ regle, niveau, nbPhrases: n }, compte = null) {
+  if (!regle || !REGLE_RE.test(String(regle))) return 'Choisissez une règle.';
+  if (!DIFFICULTES.includes(niveau)) return 'Choisissez un niveau : Débutant, Intermédiaire ou Expert.';
+  if (!Number.isInteger(n) || n < 1 || n > 20) return 'Choisissez un nombre de phrases (entre 1 et 20).';
+  if (compte && !((compte[niveau] ?? 0) > 0)) return `Cette règle n’a pas encore de phrases au niveau ${LIBELLES_DIFFICULTE[niveau]} : choisissez un autre niveau.`;
+  return null;
+}
 
 /** Nombre d'exercices demandé (1 à 20, 5 par défaut). */
 export function nbExercices(devoir) {
@@ -115,13 +154,37 @@ export function nbExercices(devoir) {
   return Number.isFinite(n) && n >= LIMITES.exercicesMin ? Math.min(n, LIMITES.exercicesMax) : 5;
 }
 
-/** « Faire 5 exercices », « Faire le QCM », « Lire la fiche puis faire le QCM ». */
-export function libelleDevoir(devoir) {
+/**
+ * « Faire 5 exercices », « Faire le QCM », « Lire la fiche puis faire le QCM »,
+ * « Chasse aux fautes : « ou ou où ? » (Expert), 10 phrases ».
+ * Options (chasse aux fautes) : `titreRegle(id)` donne le titre de la règle ;
+ * `avecRegle: false` l'omet (« Chasse aux fautes (Expert), 10 phrases »), quand
+ * le titre de la règle est déjà affiché au-dessus.
+ */
+export function libelleDevoir(devoir, { titreRegle = null, avecRegle = true } = {}) {
+  if (estOrthographe(devoir)) {
+    const n = nbPhrases(devoir);
+    const niveau = LIBELLES_DIFFICULTE[devoir.niveau];
+    const titre = avecRegle && titreRegle && devoir.regle ? titreRegle(devoir.regle) : null;
+    return `Chasse aux fautes${titre ? ` : « ${titre} »` : ''}${niveau ? ` (${niveau})` : ''}, ${n}${NBSP}phrase${n > 1 ? 's' : ''}`;
+  }
   if (devoir?.type === 'exercices') {
     const n = nbExercices(devoir);
     return n === 1 ? 'Faire 1 exercice' : `Faire ${n}${NBSP}exercices`;
   }
   return (TYPES_DEVOIR[devoir?.type] || TYPES_DEVOIR.qcm).libelle;
+}
+
+/**
+ * Titre d'un devoir (en tête de carte, colonne du CSV) : le titre du chapitre, ou,
+ * pour la chasse aux fautes, « Chasse aux fautes : « <titre de la règle> » ».
+ */
+export function titreDevoir(devoir, { titreChapitre = (id) => id, titreRegle = (id) => id } = {}) {
+  if (estOrthographe(devoir)) {
+    const regle = devoir.regle || regleDeChapitre(devoir.chapitre_id);
+    return regle ? `Chasse aux fautes : « ${titreRegle(regle)} »` : 'Chasse aux fautes';
+  }
+  return titreChapitre(devoir?.chapitre_id);
 }
 
 /** Jour local « AAAA-MM-JJ » d'un horodatage ISO (null si illisible). */
@@ -165,7 +228,7 @@ export function pourcent(x) {
   return `${Math.round(x * 100)}${NBSP}%`;
 }
 
-/** « 9/10 » ou, pour des exercices, « 4 réussis sur 5 ». */
+/** « 9/10 » (QCM, chasse aux fautes) ou, pour des exercices, « 4 réussis sur 5 ». */
 export function texteScore(devoir, resultat) {
   if (!resultat || !(Number(resultat.total) > 0)) return '';
   const s = Number(resultat.score);
@@ -306,14 +369,15 @@ export function tableauDeBord(donnees, aujourdhui, { jourDe = jourLocal, seuilDi
  * Résultats de la classe au format CSV (séparateur « ; », lisible par un tableur
  * français). Une ligne par élève, une colonne par devoir.
  * @param {ReturnType<typeof tableauDeBord>} tableau
- * @param {(chapitreId: string) => string} titreDe titre lisible d'un chapitre
+ * @param {(chapitreId: string, devoir: object) => string} titreDe titre lisible d'un devoir
+ *        (reçoit l'identifiant du chapitre, puis le devoir ; voir titreDevoir)
  */
 export function exporterCsv(tableau, titreDe = (id) => id) {
   const champ = (s) => {
     const x = String(s ?? '');
     return /[;"\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x;
   };
-  const tete = ['Élève', ...tableau.devoirs.map((l) => `${titreDe(l.devoir.chapitre_id)} (${l.devoir.pour_le})`), 'Devoirs faits', 'Moyenne'];
+  const tete = ['Élève', ...tableau.devoirs.map((l) => `${titreDe(l.devoir.chapitre_id, l.devoir)} (${estOrthographe(l.devoir) ? `${LIBELLES_DIFFICULTE[l.devoir.niveau] ?? l.devoir.niveau}, ${nbPhrases(l.devoir)} phrase${nbPhrases(l.devoir) > 1 ? 's' : ''}, ` : ''}${l.devoir.pour_le})`), 'Devoirs faits', 'Moyenne'];
   const lignes = tableau.eleves.map((e) => [
     e.eleve.pseudo,
     ...tableau.devoirs.map((l) => {
@@ -336,7 +400,7 @@ export function exporterCsv(tableau, titreDe = (id) => id) {
  * @returns {{aFaire: object[], faits: object[]}} chaque devoir avec { statut, echeance, classeNom }.
  *   À faire : du plus urgent au moins urgent (retards d'abord). Faits : du plus récent au plus ancien.
  */
-export function devoirsEleve(donnees, aujourdhui, { jourDe = jourLocal } = {}) {
+export function devoirsEleve(donnees, aujourdhui, { jourDe = jourLocal, titreRegle = null } = {}) {
   const classes = new Map((donnees?.classes || []).map((c) => [c.id, c]));
   const aFaire = [];
   const faits = [];
@@ -350,7 +414,7 @@ export function devoirsEleve(donnees, aujourdhui, { jourDe = jourLocal } = {}) {
       classeNom: classe.nom,
       enseignantNom: classe.enseignant_nom || '',
       echeance: echeanceEnLettres(d.pour_le, aujourdhui),
-      libelle: libelleDevoir(d),
+      libelle: libelleDevoir(d, { titreRegle, avecRegle: false }),
       score: texteScore(d, d),
     };
     (estFait(statut) ? faits : aFaire).push(item);
@@ -372,7 +436,8 @@ export function cacheDevoirs(donnees, maintenantIso) {
   const archivees = new Set((donnees?.classes || []).filter((c) => c.archivee).map((c) => c.id));
   for (const d of donnees?.devoirs || []) {
     if (archivees.has(d.classe)) continue;
-    if (d.type === 'exercices') exercices.add(d.chapitre_id); else qcm.add(d.chapitre_id);
+    // Chasse aux fautes : le résultat est envoyé par l'écran, avec l'identifiant du devoir.
+    if (d.type === 'exercices') exercices.add(d.chapitre_id); else if (!estOrthographe(d)) qcm.add(d.chapitre_id);
     devoirs.push({ id: d.id, chapitre_id: d.chapitre_id, type: d.type, pour_le: d.pour_le, fait: !!d.fait_le });
   }
   return {
@@ -404,8 +469,23 @@ export function marquerFaitsQcm(cache, chapitreId) {
   if (!cache) return cache;
   return {
     ...cache,
-    devoirs: (cache.devoirs || []).map((d) => (d.chapitre_id === chapitreId && d.type !== 'exercices' ? { ...d, fait: true } : d)),
+    devoirs: (cache.devoirs || []).map((d) => (d.chapitre_id === chapitreId && (d.type === 'fiche' || d.type === 'qcm') ? { ...d, fait: true } : d)),
   };
+}
+
+/** Marque comme fait, dans le cache, un devoir précis (chasse aux fautes, après un envoi réussi). */
+export function marquerFaitDevoir(cache, devoirId) {
+  if (!cache) return cache;
+  return { ...cache, devoirs: (cache.devoirs || []).map((d) => (d.id === devoirId ? { ...d, fait: true } : d)) };
+}
+
+/**
+ * Ce que l'écran de chasse aux fautes reçoit pour un devoir (paramètres de navigation),
+ * ou null si le devoir n'est pas une chasse aux fautes valable.
+ */
+export function parametresSerieDevoir(devoir) {
+  if (!estOrthographe(devoir) || !devoir.id || !REGLE_RE.test(String(devoir.regle ?? '')) || !DIFFICULTES.includes(devoir.niveau)) return null;
+  return { id: devoir.id, regle: devoir.regle, niveau: devoir.niveau, nb: nbPhrases(devoir), classeNom: devoir.classeNom || '' };
 }
 
 /**

@@ -13,10 +13,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 import { estNonActive } from './parents';
 import {
-  normaliserCode, erreurCode, erreurPseudo, cacheDevoirs, chapitreConcerne, cachePerime, marquerFaitsQcm,
+  normaliserCode, erreurCode, erreurPseudo, cacheDevoirs, chapitreConcerne, cachePerime, marquerFaitsQcm, marquerFaitDevoir,
 } from '../../lib/enseignant';
 
 export const MESSAGE_NON_ACTIVE = 'Espace enseignant pas encore activé : le script outils/sql/espace_enseignant.sql doit d’abord être exécuté dans Supabase.';
+/** Devoirs de chasse aux fautes : outils/sql/devoirs_orthographe.sql pas encore exécuté. */
+export const MESSAGE_ORTHO_NON_ACTIVE = 'Les devoirs de chasse aux fautes ne sont pas encore activés. Ils seront disponibles très bientôt. (Pour l’administrateur : exécuter le script outils/sql/devoirs_orthographe.sql dans Supabase.)';
 
 function erreurLisible(error) {
   if (estNonActive(error)) {
@@ -83,6 +85,26 @@ export async function creerDevoir({ classeId, chapitreId, type, nbExercices = 5,
   return rpc('creer_devoir', {
     p_classe: classeId, p_chapitre: chapitreId, p_type: type, p_nb_exercices: nbExercices, p_pour_le: pourLe, p_consigne: consigne,
   });
+}
+
+/**
+ * Donne un devoir de chasse aux fautes (une règle, un niveau, un nombre de phrases).
+ * Si outils/sql/devoirs_orthographe.sql n'a pas encore été exécuté, l'erreur porte
+ * `orthoNonActive` (et PAS `nonActive` : le reste de l'espace enseignant marche).
+ */
+export async function creerDevoirOrthographe({ classeId, regle, niveau, nbPhrases = 10, pourLe, consigne = '' }) {
+  try {
+    return await rpc('creer_devoir_orthographe', {
+      p_classe: classeId, p_regle: regle, p_niveau: niveau, p_nb_phrases: nbPhrases, p_pour_le: pourLe, p_consigne: consigne,
+    });
+  } catch (e) {
+    if (e?.nonActive) {
+      const err = new Error(MESSAGE_ORTHO_NON_ACTIVE);
+      err.orthoNonActive = true;
+      throw err;
+    }
+    throw e;
+  }
 }
 
 export async function supprimerDevoir(id) {
@@ -209,6 +231,35 @@ export async function noterQcmPourDevoirs(chapitreId, justes, total) {
   } catch (e) {
     if (e?.nonActive) desactive = true;
     return 0;
+  }
+}
+
+/**
+ * Fin d'une série de chasse aux fautes faite pour un devoir : envoie « bonnes réponses / phrases ».
+ * Ne lève jamais d'erreur. Renvoie { ok: true } (résultat noté), { ok: false, raison, message }
+ * avec raison = 'non_active' (SQL pas encore exécuté), 'introuvable' (devoir supprimé, classe
+ * quittée ou fermée), 'erreur' (réseau…) ou 'invalide'.
+ */
+export async function rendreDevoirOrthographe(devoirId, justes, total) {
+  const n = Math.round(Number(total));
+  const s = Math.round(Number(justes));
+  if (!devoirId || !(n >= 1 && n <= 20) || !(s >= 0 && s <= n)) {
+    return { ok: false, raison: 'invalide', message: 'Résultat invalide.' };
+  }
+  try {
+    const touches = await rpc('rendre_devoir_orthographe', { p_devoir: devoirId, p_score: s, p_total: n });
+    if (!(touches > 0)) {
+      return { ok: false, raison: 'introuvable', message: 'Ce devoir n’existe plus, ou tu n’es plus dans cette classe : ton résultat n’a pas été envoyé.' };
+    }
+    const userId = await monIdLocal();
+    if (userId) {
+      const cache = await lireCache(userId);
+      if (cache) await enregistrerCache(userId, marquerFaitDevoir(cache, devoirId));
+    }
+    return { ok: true };
+  } catch (e) {
+    if (e?.nonActive) return { ok: false, raison: 'non_active', message: 'Les devoirs de chasse aux fautes ne sont pas encore activés : ton résultat n’a pas pu être envoyé à ton professeur.' };
+    return { ok: false, raison: 'erreur', message: e?.message || 'Erreur inattendue.' };
   }
 }
 
