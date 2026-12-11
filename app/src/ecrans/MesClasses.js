@@ -6,6 +6,8 @@
  * date limite, consigne) et ouvre le chapitre d'un toucher. Quand il fait le QCM
  * ou les exercices du chapitre, l'appli envoie son résultat au professeur
  * (cloud/enseignant.js, appelé par progression/Contexte.js) : le devoir est alors coché.
+ * Devoir de chasse aux fautes : « Commencer la série » ouvre l'écran Orthographe sur la
+ * règle et le niveau demandés ; le score est envoyé à la fin de la série.
  *
  * Ce que voit le professeur : le pseudo choisi et les résultats aux devoirs de sa
  * classe, rien d'autre. L'élève peut quitter une classe à tout moment.
@@ -21,7 +23,11 @@ import { useAuth } from '../cloud/AuthContexte';
 import { lireMesClasses, rejoindreClasse, quitterClasse, changerPseudoClasse } from '../cloud/enseignant';
 import { chapitreParId, LIBELLES_MATIERE, LIBELLES_NIVEAU } from '../contenu-index';
 import { dateLocale } from '../../lib/serie';
-import { devoirsEleve, erreurCode, erreurPseudo, normaliserCode, LIBELLES_STATUT, TYPES_DEVOIR } from '../../lib/enseignant';
+import {
+  devoirsEleve, erreurCode, erreurPseudo, normaliserCode, LIBELLES_STATUT, TYPES_DEVOIR,
+  estOrthographe, titreDevoir, parametresSerieDevoir,
+} from '../../lib/enseignant';
+import { useReglesOrthographe } from '../useReglesOrthographe';
 import { avertir, confirmer, CarteE, BoutonE, Champ, Encadre, TitreSection } from '../composants/EnseignantCommuns';
 
 export default function MesClasses({ navigation }) {
@@ -51,7 +57,9 @@ export default function MesClasses({ navigation }) {
   useFocusEffect(useCallback(() => { charger(); }, [charger]));
 
   const aujourdhui = dateLocale(new Date());
-  const { aFaire, faits } = useMemo(() => devoirsEleve(donnees, aujourdhui), [donnees, aujourdhui]);
+  const ortho = useReglesOrthographe(donnees.devoirs.some(estOrthographe));
+  const { titreRegle } = ortho;
+  const { aFaire, faits } = useMemo(() => devoirsEleve(donnees, aujourdhui, { titreRegle }), [donnees, aujourdhui, titreRegle]);
 
   if (!utilisateur) {
     return (
@@ -74,7 +82,8 @@ export default function MesClasses({ navigation }) {
       <ScrollView contentContainerStyle={{ padding: t.espace.l, paddingBottom: t.espace.xxl }} keyboardShouldPersistTaps="handled">
         <Text style={{ color: C.texte, fontSize: t.police.grande, fontWeight: '800' }} accessibilityRole="header">🧑‍🏫 Mes classes</Text>
         <Text style={{ color: C.attenue, fontSize: t.police.petite, marginTop: 4, lineHeight: 19 }}>
-          Les devoirs donnés par tes professeurs. Fais le QCM ou les exercices du chapitre : le devoir se coche tout seul.
+          Les devoirs donnés par tes professeurs. Fais le QCM, les exercices du chapitre ou la série de chasse aux fautes :
+          le devoir se coche tout seul.
         </Text>
 
         {nonActive ? (
@@ -97,14 +106,14 @@ export default function MesClasses({ navigation }) {
                 <TitreSection t={t}>DEVOIRS À FAIRE ({aFaire.length})</TitreSection>
                 {aFaire.length === 0 ? (
                   <Encadre t={t} ton="succes" texte="Aucun devoir à faire pour le moment. 👍" />
-                ) : aFaire.map((d) => <CarteDevoir key={d.id} t={t} d={d} navigation={navigation} />)}
+                ) : aFaire.map((d) => <CarteDevoir key={d.id} t={t} d={d} titreRegle={titreRegle} navigation={navigation} />)}
 
                 {faits.length > 0 ? (
                   <>
                     <Pressable onPress={() => setVoirFaits(!voirFaits)} accessibilityRole="button" accessibilityState={{ expanded: voirFaits }}>
                       <TitreSection t={t}>{voirFaits ? '▾' : '▸'} DEVOIRS FAITS ({faits.length})</TitreSection>
                     </Pressable>
-                    {voirFaits ? faits.map((d) => <CarteDevoir key={d.id} t={t} d={d} navigation={navigation} />) : null}
+                    {voirFaits ? faits.map((d) => <CarteDevoir key={d.id} t={t} d={d} titreRegle={titreRegle} navigation={navigation} />) : null}
                   </>
                 ) : null}
 
@@ -141,7 +150,8 @@ function LienEnseignant({ t, navigation }) {
 
 // ── Un devoir ───────────────────────────────────────────────────────────────
 
-function CarteDevoir({ t, d, navigation }) {
+function CarteDevoir({ t, d, titreRegle, navigation }) {
+  if (estOrthographe(d)) return <CarteDevoirOrthographe t={t} d={d} titreRegle={titreRegle} navigation={navigation} />;
   const C = t.couleur;
   const chap = chapitreParId(d.chapitre_id);
   const fait = d.statut === 'fait' || d.statut === 'fait_retard';
@@ -186,6 +196,43 @@ function CarteDevoir({ t, d, navigation }) {
             <BoutonE t={t} libelle={d.type === 'exercices' ? 'Faire les exercices' : 'Faire le QCM'} onPress={faire} style={{ flexGrow: 1 }} />
           ) : null}
         </View>
+      ) : null}
+    </CarteE>
+  );
+}
+
+/** Devoir de chasse aux fautes : une règle, un niveau, un nombre de phrases. */
+function CarteDevoirOrthographe({ t, d, titreRegle, navigation }) {
+  const C = t.couleur;
+  const fait = d.statut === 'fait' || d.statut === 'fait_retard';
+  const retard = d.statut === 'en_retard';
+  const parametres = parametresSerieDevoir(d);
+  return (
+    <CarteE t={t} style={{ marginBottom: t.espace.s, borderLeftWidth: 4, borderLeftColor: C.accent }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+        <Text style={{ fontSize: 20 }}>{fait ? '✅' : TYPES_DEVOIR.orthographe.icone}</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: C.texte, fontWeight: '800', fontSize: t.police.normale }}>{titreDevoir(d, { titreRegle })}</Text>
+          <Text style={{ color: C.attenue, fontSize: t.police.minuscule, marginTop: 2 }}>
+            {d.classeNom}{d.enseignantNom ? ` (${d.enseignantNom})` : ''}
+          </Text>
+          <Text style={{ color: C.texte, fontSize: t.police.petite, marginTop: 6 }}>{d.libelle}</Text>
+          <Text style={{ color: retard ? C.erreur : fait ? C.succes : C.texte, fontSize: t.police.petite, fontWeight: '700', marginTop: 2 }}>
+            {fait ? `${LIBELLES_STATUT[d.statut]}${d.score ? ` · ${d.score}` : ''}` : `${d.echeance.charAt(0).toUpperCase()}${d.echeance.slice(1)}`}
+          </Text>
+          {d.consigne ? (
+            <Text style={{ color: C.texte, fontSize: t.police.petite, marginTop: 6, lineHeight: 19, fontStyle: 'italic' }}>« {d.consigne} »</Text>
+          ) : null}
+        </View>
+      </View>
+      {parametres ? (
+        <BoutonE
+          t={t}
+          libelle={fait ? 'Refaire la série' : 'Commencer la série'}
+          secondaire={fait}
+          onPress={() => navigation.navigate('Orthographe', { devoir: parametres })}
+          style={{ marginTop: t.espace.s }}
+        />
       ) : null}
     </CarteE>
   );

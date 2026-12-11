@@ -11,6 +11,11 @@
  * 3. Après chaque réponse : phrase corrigée (fautes barrées, corrections en vert), règle, astuce, explication.
  * 4. Fin de série : score, XP (2, 3 ou 4 par bonne réponse selon le niveau, +5 si 10/10).
  *
+ * Devoir donné par un professeur (Espace enseignant, paramètre de navigation `devoir` =
+ * { id, regle, niveau, nb, classeNom }) : un encadré « Devoir » propose la série imposée (cette
+ * règle, ce niveau, `nb` phrases) ; à la fin, le score est envoyé au professeur
+ * (cloud/enseignant : rendreDevoirOrthographe), avec un message clair si l'envoi échoue.
+ *
  * Données : orthographe/regles.json + orthographe/phrases/<règle>/*.json, un fichier par règle et par niveau
  * chargé à la demande (src/orthographe-donnees). Suivi : `profil.orthographe` (fusionné dans cloud/fusion.js).
  * Pas d'Alert.alert (sans effet sur le web) : tout est affiché dans l'écran.
@@ -28,6 +33,8 @@ import { parler, arreterParole } from '../parole';
 import { sansEmoji } from '../../lib/accessibilite/index.js';
 import { dateLocale } from '../../lib/serie';
 import { chargerIndexOrthographe, chargerPhrasesOrthographe } from '../orthographe-donnees';
+import { rendreDevoirOrthographe } from '../cloud/enseignant';
+import { libelleDevoir } from '../../lib/enseignant';
 import {
   NIVEAUX, PAS_DE_FAUTE, TAILLE_SERIE, DIFFICULTES, LIBELLES_DIFFICULTE, DESCRIPTIONS_DIFFICULTE, XP_PAR_REPONSE,
   decouper, localiserFautes, juger, jugerSelection, choisirPhrase, statutRegle, reglesDuNiveau, resume, rangNiveau,
@@ -190,7 +197,7 @@ function messageReponse(phrase, resultat, expert) {
   return morceaux.join(' ');
 }
 
-export default function Orthographe({ navigation }) {
+export default function Orthographe({ navigation, route }) {
   const t = useTheme();
   const C = t.couleur;
   const { profil, noterOrthographe, terminerSerieOrthographe, choisirDifficulteOrthographe } = useProgression();
@@ -209,7 +216,11 @@ export default function Orthographe({ navigation }) {
   const vuesRef = useRef([]);
   const phrasesRef = useRef({}); // { <règle>: [phrases] } du niveau de la série en cours
   const difficulteSerieRef = useRef('debutant');
+  const tailleRef = useRef(TAILLE_SERIE); // nombre de phrases de la série en cours
+  const devoirRef = useRef(null); // devoir de la série en cours (ou null)
   const defilement = useRef(null);
+  const devoir = route?.params?.devoir ?? null;
+  const [envoi, setEnvoi] = useState(null); // { etat: 'envoi' | 'ok' | 'echec', message?, justes, total, devoirId }
 
   useEffect(() => {
     let annule = false;
@@ -227,7 +238,9 @@ export default function Orthographe({ navigation }) {
   const compte = index?.compte ?? {};
   const reglesParId = useMemo(() => Object.fromEntries(regles.map((r) => [r.id, r])), [regles]);
   const enCours = mode === 'serie' && serie.length > 0;
-  useConfirmerSortie(navigation, enCours, 'Quitter la série ?', 'Tes réponses sont enregistrées, mais les points de la série ne seront pas comptés.');
+  useConfirmerSortie(navigation, enCours, 'Quitter la série ?', devoirRef.current
+    ? 'Tes réponses sont enregistrées, mais les points de la série ne seront pas comptés et ton résultat ne sera pas envoyé à ton professeur.'
+    : 'Tes réponses sont enregistrées, mais les points de la série ne seront pas comptés.');
 
   const expert = difficulteSerieRef.current === 'expert';
   const mots = useMemo(() => (phrase ? decouper(phrase.texte) : []), [phrase]);
@@ -252,13 +265,16 @@ export default function Orthographe({ navigation }) {
     }) ?? null;
   }
 
-  async function demarrer(regleId = null) {
+  /** Options : { difficulte, taille, devoir } (série d'un devoir : niveau et nombre de phrases imposés). */
+  async function demarrer(regleId = null, options = {}) {
     arreterParole();
     setMessage(null);
-    const diff = difficulte;
+    const diff = options.difficulte ?? difficulte;
     const dispo = avecPhrases(diff);
     if (regleId && !(compte[regleId]?.[diff] > 0)) {
-      setMessage(`Pas encore de phrases au niveau ${LIBELLES_DIFFICULTE[diff]} pour cette règle : choisis un autre niveau.`);
+      setMessage(options.devoir
+        ? 'Les phrases de ce devoir sont introuvables : préviens ton professeur.'
+        : `Pas encore de phrases au niveau ${LIBELLES_DIFFICULTE[diff]} pour cette règle : choisis un autre niveau.`);
       return;
     }
     const ids = reglesACharger({ etat, regles: dispo, niveau, jour, regleId });
@@ -271,6 +287,9 @@ export default function Orthographe({ navigation }) {
     setChargement(false);
     phrasesRef.current = Object.fromEntries(ids.map((id, i) => [id, listes[i]]));
     difficulteSerieRef.current = diff;
+    tailleRef.current = Math.min(Math.max(Math.round(Number(options.taille)) || TAILLE_SERIE, 1), 20);
+    devoirRef.current = options.devoir ?? null;
+    setEnvoi(null);
     setRegleImposee(regleId);
     vuesRef.current = [];
     setSerie([]);
@@ -315,12 +334,20 @@ export default function Orthographe({ navigation }) {
     enregistrer({ ...r, pasDeFaute: selection.length === 0 });
   }
 
+  /** Envoie le score de la série au professeur (devoir). */
+  async function envoyerDevoir(devoirId, justes, total) {
+    setEnvoi({ etat: 'envoi', devoirId, justes, total });
+    const r = await rendreDevoirOrthographe(devoirId, justes, total);
+    setEnvoi(r.ok ? { etat: 'ok', devoirId, justes, total } : { etat: 'echec', message: r.message, raison: r.raison, devoirId, justes, total });
+  }
+
   function suivante() {
     arreterParole();
-    if (serie.length >= TAILLE_SERIE) {
+    if (serie.length >= tailleRef.current) {
       const justes = serie.filter((s) => s.juste).length;
       const r = terminerSerieOrthographe({ justes, total: serie.length, difficulte: difficulteSerieRef.current });
-      setBilan({ justes, total: serie.length, difficulte: difficulteSerieRef.current, ...r });
+      setBilan({ justes, total: serie.length, difficulte: difficulteSerieRef.current, devoir: !!devoirRef.current, ...r });
+      if (devoirRef.current) envoyerDevoir(devoirRef.current.id, justes, serie.length);
       setMode('fin');
       setPhrase(null);
       setResultat(null);
@@ -376,6 +403,7 @@ export default function Orthographe({ navigation }) {
 
   // ─── Série ───
   if (mode === 'serie' && phrase) {
+    const taille = tailleRef.current;
     const numero = serie.length + (repondu ? 0 : 1);
     const consigne = expert
       ? 'Touche tous les mots qui contiennent une faute (il peut y en avoir plusieurs, ou aucune), puis valide.'
@@ -384,8 +412,9 @@ export default function Orthographe({ navigation }) {
       <SafeAreaView style={{ flex: 1, backgroundColor: C.fond }} edges={['bottom']}>
         <ScrollView ref={defilement} contentContainerStyle={{ padding: t.espace.l, paddingBottom: 60 }}>
           <Text style={{ color: C.attenue, fontSize: t.police.petite ?? 14 }}>
-            {`Phrase ${Math.min(numero, TAILLE_SERIE)} sur ${TAILLE_SERIE} · ${LIBELLES_DIFFICULTE[difficulteSerieRef.current]}`}
+            {`Phrase ${Math.min(numero, taille)} sur ${taille} · ${LIBELLES_DIFFICULTE[difficulteSerieRef.current]}`}
             {regleImposee && reglesParId[regleImposee] ? ` · ${reglesParId[regleImposee].titre}` : ''}
+            {devoirRef.current ? ' · Devoir' : ''}
           </Text>
           <Text style={{ color: C.texte, fontSize: t.police.normale, fontWeight: '700', marginTop: t.espace.s, marginBottom: t.espace.m }}>
             {repondu ? (resultat.juste ? '✅ Bravo !' : '❌ Raté') : consigne}
@@ -435,7 +464,7 @@ export default function Orthographe({ navigation }) {
 
           {repondu && (
             <View style={{ marginTop: t.espace.l }}>
-              <Bouton t={t} testID="phrase-suivante" principal libelle={serie.length >= TAILLE_SERIE ? 'Voir mon résultat' : 'Phrase suivante ➜'} onPress={suivante} />
+              <Bouton t={t} testID="phrase-suivante" principal libelle={serie.length >= taille ? 'Voir mon résultat' : 'Phrase suivante ➜'} onPress={suivante} />
               <SignalerErreur t={t} chapitreId={`orthographe/${phrase.regle}`} niveau={niveau} cible={`exo:${phrase.id}`} extrait={phrase.texte} style={{ marginTop: t.espace.m }} />
             </View>
           )}
@@ -460,8 +489,52 @@ export default function Orthographe({ navigation }) {
               {bilan.points > 0 ? `+${bilan.points} XP${bilan.justes === bilan.total ? ' (bonus sans faute !)' : ''}` : 'Pas de point cette fois : relis bien les règles ci-dessous.'}
             </Text>
             {bilan.monteeDeNiveau && <Text style={{ color: C.succes, fontWeight: '700', marginTop: 4 }}>{`⬆️ Niveau ${bilan.niveauApres} atteint !`}</Text>}
+            {bilan.devoir && envoi ? (
+              <View testID="envoi-devoir" style={{ marginTop: t.espace.s }}>
+                <Text style={{ color: envoi.etat === 'echec' ? C.erreur : envoi.etat === 'ok' ? C.succes : C.attenue, fontSize: t.police.normale, fontWeight: '700' }}>
+                  {envoi.etat === 'envoi'
+                    ? 'Envoi du résultat à ton professeur…'
+                    : envoi.etat === 'ok'
+                      ? `📤 Résultat envoyé à ton professeur : ${envoi.justes} / ${envoi.total}.`
+                      : envoi.message}
+                </Text>
+                {envoi.etat === 'echec' && envoi.raison === 'erreur' ? (
+                  <View style={{ marginTop: t.espace.s, flexDirection: 'row' }}>
+                    <Bouton t={t} testID="renvoyer-devoir" libelle="Réessayer l’envoi" onPress={() => envoyerDevoir(envoi.devoirId, envoi.justes, envoi.total)} />
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
           </View>
         )}
+
+        {devoir ? (
+          <View testID="devoir-orthographe" style={{ padding: t.espace.m, borderRadius: t.rayon.m, borderWidth: 2, borderColor: C.accent, backgroundColor: C.surface, marginBottom: t.espace.m }}>
+            <Text style={{ color: C.texte, fontSize: t.police.normale, fontWeight: '800' }}>
+              {`📋 Devoir${devoir.classeNom ? ` · ${devoir.classeNom}` : ''}`}
+            </Text>
+            <Text style={{ color: C.texte, fontSize: t.police.normale, marginTop: 4 }}>
+              {libelleDevoir({ type: 'orthographe', regle: devoir.regle, niveau: devoir.niveau, nb_exercices: devoir.nb }, { titreRegle: (id) => reglesParId[id]?.titre ?? id })}
+            </Text>
+            {reglesParId[devoir.regle] ? (
+              <Text style={{ color: C.attenue, fontSize: t.police.petite ?? 14, marginTop: 4 }}>{reglesParId[devoir.regle].regle}</Text>
+            ) : null}
+            <Text style={{ color: C.attenue, fontSize: t.police.petite ?? 14, marginTop: 4 }}>
+              À la fin de la série, ton score est envoyé à ton professeur.
+            </Text>
+            <View style={{ marginTop: t.espace.s, flexDirection: 'row' }}>
+              <Bouton
+                t={t}
+                testID="commencer-devoir"
+                principal
+                desactive={chargement}
+                libelle={chargement ? 'Chargement…' : bilan?.devoir ? '🔁 Refaire le devoir' : '▶️ Commencer le devoir'}
+                onPress={() => demarrer(devoir.regle, { difficulte: devoir.niveau, taille: devoir.nb, devoir })}
+              />
+            </View>
+            {message && <Text style={{ color: C.erreur, fontSize: t.police.normale, marginTop: t.espace.s }}>{message}</Text>}
+          </View>
+        ) : null}
 
         <Text style={{ color: C.texte, fontSize: t.police.normale, fontWeight: '700', marginBottom: t.espace.s }}>Ton niveau</Text>
         <ChoixDifficulte t={t} valeur={difficulte} onChoisir={(d) => { setMessage(null); choisirDifficulteOrthographe(d); }} />
@@ -484,7 +557,7 @@ export default function Orthographe({ navigation }) {
             libelle={chargement ? 'Chargement…' : mode === 'fin' ? '🔁 Nouvelle série' : '▶️ Commencer une série de 10 phrases'}
             onPress={() => demarrer(null)}
           />
-          {message && <Text style={{ color: C.erreur, fontSize: t.police.normale, marginTop: t.espace.s }}>{message}</Text>}
+          {message && !devoir && <Text style={{ color: C.erreur, fontSize: t.police.normale, marginTop: t.espace.s }}>{message}</Text>}
         </View>
 
         {titreSection('Les règles')}
