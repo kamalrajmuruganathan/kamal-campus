@@ -115,7 +115,7 @@ scannant un QR code.
 échouent régulièrement dessus, avec des messages d'erreur peu explicites. Le sous-répertoire
 `contenu/` suit la même règle : minuscules, tirets, sans accents.
 
-Identifiants d'application suggérés : `com.kamalcampus.app` (iOS et Android).
+Identifiants d'application : `fr.kamalcampus.app` (iOS et Android, dans `app/app.json` ; choix à valider par Kamal avant la première publication, voir `docs/fiche-stores.md`).
 
 ```
 kamal-campus/
