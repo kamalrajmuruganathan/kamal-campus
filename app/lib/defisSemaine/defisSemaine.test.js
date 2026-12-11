@@ -165,3 +165,43 @@ test('jours restants avant lundi', () => {
   assert.equal(joursRestants(MERCREDI), 5);
   assert.equal(joursRestants('2026-10-25'), 1);
 });
+
+test('chasse aux fautes : défis à partir du lundi 14/12/2026, textes, cibles et avancement', () => {
+  const ortho = CATALOGUE.filter((d) => d.famille === 'orthographe');
+  assert.deepEqual(ortho.map((d) => d.id), ['orthoJustes', 'orthoParfaite']);
+  ortho.forEach((d) => assert.equal(d.depuis, '2026-12-14'));
+  const j = CATALOGUE.find((d) => d.id === 'orthoJustes');
+  const p = CATALOGUE.find((d) => d.id === 'orthoParfaite');
+  assert.equal(j.texte(1), 'Réponds juste à une phrase de la chasse aux fautes');
+  assert.equal(j.texte(25), 'Réponds juste à 25 phrases de la chasse aux fautes');
+  assert.equal(p.texte(1), 'Termine une série de la chasse aux fautes sans erreur');
+  assert.equal(p.texte(2), 'Termine 2 séries de la chasse aux fautes sans erreur');
+  assert.deepEqual([j.cible.primaire, j.cible.secondaire, p.cible.primaire, p.cible.secondaire], [15, 25, 1, 2]);
+
+  // Une semaine (après le 14/12) où un défi d'orthographe est tiré : l'avancement suit les compteurs.
+  let lundi = '2026-12-14';
+  let vu = 0;
+  for (let s = 0; s < 60; s += 1) {
+    for (const id of ['orthoJustes', 'orthoParfaite']) {
+      if (!idsDefisDeLaSemaine(lundi).includes(id)) continue;
+      let sem = compterSemaine(null, lundi, { orthoJustes: 1 });
+      sem = compterSemaine(sem, lundi, { orthoJustes: 13, orthoParfaite: 1 });
+      const prim = defisDeLaSemaine({ niveauParDefaut: 'ce2', semaine: sem }, lundi).find((d) => d.id === id);
+      const sec = defisDeLaSemaine({ niveauParDefaut: '4e', semaine: sem }, lundi).find((d) => d.id === id);
+      if (id === 'orthoJustes') {
+        assert.deepEqual([prim.valeur, prim.cible, prim.fait], [14, 15, false]);
+        assert.deepEqual([sec.valeur, sec.cible, sec.fait], [14, 25, false]);
+      } else {
+        assert.deepEqual([prim.valeur, prim.fait, sec.valeur, sec.fait], [1, true, 1, false]);
+        assert.equal(sec.texte, 'Termine 2 séries de la chasse aux fautes sans erreur');
+      }
+      vu += 1;
+    }
+    lundi = new Date(Date.parse(`${lundi}T00:00:00Z`) + 7 * 86400000).toISOString().slice(0, 10);
+  }
+  assert.ok(vu >= 5, `défis d'orthographe trop rares sur 60 semaines (${vu})`);
+  // Semaine en cours (jusqu'au dimanche 13/12/2026) : jamais tirés.
+  for (const jour of ['2026-12-07', '2026-12-11', '2026-12-13']) {
+    assert.ok(!idsDefisDeLaSemaine(jour).some((id) => id.startsWith('ortho')), jour);
+  }
+});

@@ -490,5 +490,10 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   ni sur un cas discuté). Les 1 000 phrases d'origine relues avec les mêmes critères. Test d'écran `e2e/orthographe.spec.js` : 3/3.
   Choix à confirmer par Kamal : « avoir à faire à » compté faux (règle affaire) ; « après que + subjonctif » compté faux ;
   « J'espère que tu ailles mieux » compté faux ; 6 paires de paronymes en plus de la liste ; « connection » compté faux.
-- Compteur hebdomadaire `semaine.compteurs.orthographe` déjà tenu, mais pas (encore) de défi de la semaine associé : ajouter une entrée
-  au CATALOGUE de `lib/defisSemaine` changerait le tirage des défis de la semaine en cours pour tout le monde.
+- **Défis de la semaine « chasse aux fautes » (11/12/2026, non publié)** : famille `orthographe` dans `lib/defisSemaine` :
+  `orthoJustes` (« Réponds juste à 15/25 phrases… », compteur noté par `noterOrthographe`) et `orthoParfaite` (« Termine 1/2 série(s)…
+  sans erreur », noté par `terminerSerieOrthographe`). Champ `depuis: '2026-12-14'` : un défi daté n'entre dans le tirage qu'à partir
+  de ce lundi. **Règle : tout nouveau défi s'ajoute en FIN de catalogue avec un `depuis` futur** (sinon les défis de la semaine en
+  cours changent pour tout le monde) ; `defisSemaine-fige.test.js` fige 101 semaines (2025 → 13/12/2026).
+  Bug corrigé au passage : après plusieurs bonnes réponses, une règle maîtrisée en cours de série faisait choisir une règle non
+  chargée → « Phrase suivante » ne faisait plus rien (`choisirPhrase` finit maintenant la série avec les règles chargées).

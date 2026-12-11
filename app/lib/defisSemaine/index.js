@@ -31,6 +31,10 @@ const n = (x) => `${x}${NBSP}`;
 /**
  * Catalogue. `famille` : deux défis de la même famille ne sont jamais tirés la
  * même semaine. `cible` : { primaire, secondaire }. `bonus` : XP gagnés.
+ * `depuis` (lundi « AAAA-MM-JJ ») : le défi n'entre dans le tirage qu'à partir de
+ * cette semaine. Un défi nouveau s'ajoute TOUJOURS à la fin, avec un `depuis` futur :
+ * ainsi le tirage des semaines passées et de la semaine en cours ne change pas
+ * (même ordre du catalogue, même suite pseudo-aléatoire ; test defisSemaine-fige).
  */
 export const CATALOGUE = [
   { id: 'exos', famille: 'exos', icone: '✏️', cible: { primaire: 8, secondaire: 15 }, bonus: 40,
@@ -53,6 +57,11 @@ export const CATALOGUE = [
     texte: (c) => `Gagne ${n(c)}XP` },
   { id: 'enigmes', famille: 'enigmes', icone: '🧩', cible: { primaire: 2, secondaire: 3 }, bonus: 30,
     texte: (c) => `Résous ${n(c)}énigmes` },
+  // Chasse aux fautes (à partir du lundi 14/12/2026).
+  { id: 'orthoJustes', famille: 'orthographe', icone: '🔎', cible: { primaire: 15, secondaire: 25 }, bonus: 30, depuis: '2026-12-14',
+    texte: (c) => (c === 1 ? 'Réponds juste à une phrase de la chasse aux fautes' : `Réponds juste à ${n(c)}phrases de la chasse aux fautes`) },
+  { id: 'orthoParfaite', famille: 'orthographe', icone: '🏆', cible: { primaire: 1, secondaire: 2 }, bonus: 40, depuis: '2026-12-14',
+    texte: (c) => (c === 1 ? 'Termine une série de la chasse aux fautes sans erreur' : `Termine ${n(c)}séries de la chasse aux fautes sans erreur`) },
 ];
 
 const PAR_ID = new Map(CATALOGUE.map((d) => [d.id, d]));
@@ -77,7 +86,7 @@ function rngDepuis(chaine) {
 export function idsDefisDeLaSemaine(jour) {
   const lundi = debutSemaine(jour);
   const rand = rngDepuis(`defis#${lundi}`);
-  const pool = [...CATALOGUE];
+  const pool = CATALOGUE.filter((d) => !d.depuis || d.depuis <= lundi);
   const choisis = [];
   while (choisis.length < NB_DEFIS && pool.length) {
     const i = Math.floor(rand() * pool.length);

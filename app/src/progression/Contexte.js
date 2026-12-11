@@ -515,6 +515,7 @@ export function ProgressionProvider({ children }) {
     setProfil((p) => {
       const jour = dateLocale(new Date());
       const suivant = { ...p, orthographe: noterOrtho(p.orthographe, { regleId, phraseId, juste, jour, rapide }) };
+      if (juste) suivant.semaine = compterSemaine(p.semaine, jour, { orthoJustes: 1 }); // défi de la semaine
       sauverProfil(suivant);
       return suivant;
     });
@@ -541,7 +542,7 @@ export function ProgressionProvider({ children }) {
         xp: p.xp + points,
         xpParMatiere: { ...p.xpParMatiere },
         orthographe: finSerieOrtho(p.orthographe),
-        semaine: compterSemaine(p.semaine, jour, { orthographe: 1 }),
+        semaine: compterSemaine(p.semaine, jour, { orthographe: 1, orthoParfaite: total >= 5 && justes === total ? 1 : 0 }),
         historique: [
           { date: new Date().toISOString(), titre: 'Chasse aux fautes', justes, total, points, matiere: 'francais' },
           ...(p.historique || []),

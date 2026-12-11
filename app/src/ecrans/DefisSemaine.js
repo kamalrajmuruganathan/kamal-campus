@@ -21,9 +21,11 @@ const AIDE = {
   dictees: { texte: 'Chaque dictée corrigée compte, même une dictée déjà faite.', ecran: 'Dictees', bouton: 'Dictées' },
   cartes: { texte: 'Chaque carte révisée compte (cartes d’un chapitre ou révision intelligente).', ecran: 'RevisionSRS', bouton: 'Révision intelligente' },
   carnet: { texte: 'Une erreur est maîtrisée après 3 réussites espacées dans ton carnet.', ecran: 'ModeErreurs', bouton: 'Mon carnet d’erreurs' },
-  jours: { texte: 'Un jour compte dès que tu fais un QCM, un exercice, une dictée, des cartes ou une énigme.' },
+  jours: { texte: 'Un jour compte dès que tu fais un QCM, un exercice, une dictée, des cartes, une énigme ou la chasse aux fautes.' },
   xp: { texte: 'Tous les XP gagnés cette semaine comptent, sauf les bonus des défis.' },
   enigmes: { texte: 'Seules les énigmes résolues comptent.', ecran: 'Enigmes', bouton: 'Énigmes' },
+  orthoJustes: { texte: 'Chaque phrase bien corrigée compte : toutes ses fautes trouvées, ou « Pas de faute » si elle est juste.', ecran: 'Orthographe', bouton: 'Chasse aux fautes' },
+  orthoParfaite: { texte: 'Une série de 10 phrases sans aucune erreur, quel que soit le niveau choisi.', ecran: 'Orthographe', bouton: 'Chasse aux fautes' },
 };
 
 export default function DefisSemaine({ navigation }) {
