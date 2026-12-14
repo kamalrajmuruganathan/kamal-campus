@@ -559,3 +559,6 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   vérifiée par le workflow (appli + données). Compte Cloudflare de Kamal (le même que « thaayam » : ne pas toucher au jeton
   « thaayam build token »). Hôte pages.dev non joignable depuis la session Claude (proxy). Reste : Supabase URL Configuration
   (Kamal), puis variable `KC_REDIRECTION=https://kamal-campus.pages.dev/` et relancer pages.yml.
+- **Piège Cloudflare (corrigé, PR #27, main `f3c2de1`)** : Pages n'envoie jamais les dossiers `node_modules` → la flèche « retour »
+  (`app/assets/node_modules/@react-navigation/…/back-icon.png`) manquait. `adapter-adresse.mjs` renomme le dossier en `nm` et
+  corrige les chemins ; il échoue s'il reste un dossier `node_modules` dans le site.
