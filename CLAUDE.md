@@ -522,3 +522,11 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   Liens Confidentialité/Mentions légales dans l'appli. **Bloquant avant envoi** : la Discussion entre amis n'a ni « Signaler » ni
   « Bloquer » (règle Apple 1.2) — choix de Kamal attendu.
 - Contrôles : `npm test` 1 352 OK ; e2e 77 OK ; balayage complet (959 chapitres + tous les écrans) : 0 erreur ; CI et déploiement Pages verts.
+
+## 34. Accueil simplifié (14/12/2026) — sur `upgrade-sdk57`, non publié
+- `src/ecrans/Accueil.js` : barre de 4 onglets en bas (🏠 Accueil, 🎯 S’entraîner, 📝 Examens, 👥 Ensemble ; état local `onglet`,
+  gardé au retour d'un écran ; pastille des demandes d'ami sur « Ensemble »). Accueil : prochaine action, contrôle, vacances,
+  matières de la classe, Rechercher, progression, défis de la semaine, quêtes. Les autres onglets : cartes rangées par rubrique
+  (`RUBRIQUES`), `cacher: true` pour les cartes sans intérêt dans la classe (primaire : Outils, Bac blanc, Mode examen, Sujets,
+  Annales ; CP : Conjugaison). « Ma progression » et « À propos » dans Ensemble. Rien n'a été supprimé.
+- Tests d'écran : `toucher()` (e2e/outils.js) cherche la carte dans les onglets si elle n'est pas à l'écran. e2e 78 OK (×2), balayage des écrans 0 erreur.

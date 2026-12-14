@@ -157,12 +157,16 @@ const ONGLETS_ACCUEIL = ['Accueil', 'S’entraîner', 'Examens', 'Ensemble'];
  */
 export async function toucher(page, t, options = { exact: true }) {
   const cible = texte(page, t, options);
+  // Attend que l'écran soit affiché (retour en arrière encore en cours) : la carte, ou la barre d'onglets de l'accueil.
+  const barre = visible(page.getByRole('tablist')).first();
+  await expect(cible.or(barre).first()).toBeVisible({ timeout: 20_000 }).catch(() => {});
   if (!(await cible.isVisible().catch(() => false))) {
     for (const nom of ONGLETS_ACCUEIL) {
       const onglet = visible(page.getByRole('tab', { name: new RegExp(`^${nom}`) })).first();
       if (!(await onglet.isVisible().catch(() => false))) break;
       await onglet.click();
-      if (await cible.waitFor({ state: 'visible', timeout: 1500 }).then(() => true, () => false)) break;
+      await expect(onglet).toHaveAttribute('aria-selected', 'true');
+      if (await cible.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) break;
     }
   }
   await cible.click();
