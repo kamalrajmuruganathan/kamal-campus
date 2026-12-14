@@ -479,7 +479,7 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
 - **Publié le 09/12/2026** (PR #21, main `2b3ead7`, contrôles et déploiement verts) ; testé par Kamal sur son téléphone : OK.
 - Relu par 3 relecteurs indépendants puis par Claude (≈ 35 phrases corrigées : ambiguïtés, hors règle, tolérances de 1976 sur vu + infinitif
   → seules les fautes sur « fait » + infinitif sont comptées). Balayage des 44 écrans : 0 erreur.
-- **Niveaux et 49 480 phrases (10-11/12/2026, sur `upgrade-sdk57`, non publié)** : 3 niveaux au choix — Débutant (0 ou 1 faute),
+- **Niveaux et 49 480 phrases (10-11/12/2026) — PUBLIÉ le 11/12/2026 (PR #22, main `5862c9b`)** : 3 niveaux au choix — Débutant (0 ou 1 faute),
   Intermédiaire (plus dur, 0 ou 1 faute), Expert (0, 1 ou plusieurs fautes : champ `fautes: [{mot, correction, rang?, regle?}]`, une faute
   secondaire porte une `regle` de niveau ≤). **104 règles** (CP → Terminale). Phrases rangées par règle et par lot :
   `orthographe/phrases/<règle>/01.json` (phrases d'origine), `02.json` débutant, `03.json` intermédiaire, `04.json` expert (160 chacun).
@@ -488,7 +488,37 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   justes et ≥ 25 % à plusieurs fautes. Chaque règle écrite par un agent puis relue phrase par phrase par un relecteur indépendant
   (genre inconnu de je/tu/nous/vous et des noms épicènes évité, faute jamais lisible comme juste, aucune faute sur une graphie de 1990
   ni sur un cas discuté). Les 1 000 phrases d'origine relues avec les mêmes critères. Test d'écran `e2e/orthographe.spec.js` : 3/3.
-  Choix à confirmer par Kamal : « avoir à faire à » compté faux (règle affaire) ; « après que + subjonctif » compté faux ;
+  Choix validés par Kamal le 11/12 (« tout est bon ») : « avoir à faire à » compté faux (règle affaire) ; « après que + subjonctif » compté faux ;
   « J'espère que tu ailles mieux » compté faux ; 6 paires de paronymes en plus de la liste ; « connection » compté faux.
-- Compteur hebdomadaire `semaine.compteurs.orthographe` déjà tenu, mais pas (encore) de défi de la semaine associé : ajouter une entrée
-  au CATALOGUE de `lib/defisSemaine` changerait le tirage des défis de la semaine en cours pour tout le monde.
+- **Défis de la semaine « chasse aux fautes » (11/12/2026, non publié)** : famille `orthographe` dans `lib/defisSemaine` :
+  `orthoJustes` (« Réponds juste à 15/25 phrases… », compteur noté par `noterOrthographe`) et `orthoParfaite` (« Termine 1/2 série(s)…
+  sans erreur », noté par `terminerSerieOrthographe`). Champ `depuis: '2026-12-21'` (publié le lundi 14/12 → reporté d'une semaine) : un défi daté n'entre dans le tirage qu'à partir
+  de ce lundi. **Règle : tout nouveau défi s'ajoute en FIN de catalogue avec un `depuis` futur** (sinon les défis de la semaine en
+  cours changent pour tout le monde) ; `defisSemaine-fige.test.js` fige les semaines de 2025 au 20/12/2026.
+  Bug corrigé au passage : après plusieurs bonnes réponses, une règle maîtrisée en cours de série faisait choisir une règle non
+  chargée → « Phrase suivante » ne faisait plus rien (`choisirPhrase` finit maintenant la série avec les règles chargées).
+
+## 33. Les 6 chantiers du 11/12/2026 (« On fait tt ») — sur `upgrade-sdk57`, NON publiés
+Écrits par des agents dans des worktrees, fusionnés, puis relus par des relecteurs indépendants.
+- **Défis de la semaine « chasse aux fautes »** + correctif « Phrase suivante » bloqué (voir § 32). À publier AVANT le lundi 14/12/2026.
+- **Devoirs « chasse aux fautes »** dans l'Espace enseignant (`lib/enseignant`, `cloud/enseignant.js`, `useReglesOrthographe.js`,
+  `Orthographe.js` param `devoir`). **SQL `outils/sql/devoirs_orthographe.sql` NON exécuté** (sans lui : « pas encore activés »).
+  Limites : score déclaré par l'appli, existence de la règle non vérifiée en SQL.
+- **Visibilité** : `outils/generer-vitrine-classes.mjs` (14 pages par classe + sitemap.xml/robots.txt, générés dans pages.yml) ;
+  `web-vitrine/affiche.html` (QR : `outils/generer-qr-affiche.mjs`) ; `docs/kit-communication.md` ; écran `InviterAmi.js` (`lib/invitation`).
+  À faire par Kamal après publication : Google Search Console. Les nombres écrits dans l'affiche/l'index ne se mettent pas à jour seuls.
+- **Calcul mental** (`lib/calculMental`, `CalculMental.js`, `profil.calculMental`, `terminerCalculMental`) : 14 classes × 3 niveaux,
+  série de 10 ou 60 s ; ≈ 66 000 questions recalculées par un programme indépendant : 0 erreur.
+- **Conjugaison éclair** (`conjugaison/verbes.json` : 196 verbes, données dérivées de verbecc/Verbiste — licence à vérifier ;
+  `lib/conjugaison`, `Conjugaison.js`, `profil.conjugaison`) ; vérif `node app/scripts/verifier-conjugaison.mjs`. Relu : 0 forme fausse.
+  Champ `auxiliaireAdmis` (« il a apparu » accepté sans être affiché). Répartition des temps par classe non comparée aux programmes de
+  français (absents de docs/) : conditionnel en CM2 et aller/faire/dire/venir en CE2 à faire confirmer.
+- **Vocabulaire** (`vocabulaire/<langue>/<thème>.json` : 6 624 mots, 4 langues, 28 thèmes ; `lib/vocabulaire`, `Vocabulaire.js`,
+  `profil.vocabulaire`) ; vérif `node app/scripts/verifier-vocabulaire.mjs` (le champ `fr` doit être identique pour un même id dans
+  les 4 langues). Relu par 4 relecteurs (≈ 165 corrections). Phrase à trous : seules les variantes au même article sont acceptées.
+- **Stores** : `app/app.json` (identifiant `fr.kamalcampus.app`, définitif au 1er envoi — à valider), `eas.json`, `expo-splash-screen`,
+  images `outils/stores/generer-images.py`, `docs/fiche-stores.md`, `docs/captures-stores/`, `docs/guide-appli-mobile.md`.
+  **Suppression du compte** dans l'appli (Compte → « 🗑️ Supprimer mon compte ») : **SQL `outils/sql/suppression_compte.sql` NON exécuté**.
+  Liens Confidentialité/Mentions légales dans l'appli. **Bloquant avant envoi** : la Discussion entre amis n'a ni « Signaler » ni
+  « Bloquer » (règle Apple 1.2) — choix de Kamal attendu.
+- Contrôles au 11/12 : `npm test` 1 352 OK ; e2e 77 OK.

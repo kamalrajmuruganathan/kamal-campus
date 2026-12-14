@@ -22,6 +22,8 @@ import { listerVoix } from '../parole';
 import { LANGUES, useLangue } from '../i18n';
 import FormulaireNouveauMotDePasse from '../composants/FormulaireNouveauMotDePasse';
 import { estAdministrateur } from '../cloud/administration';
+import SuppressionCompte from '../composants/SuppressionCompte';
+import LiensConfidentialite from '../composants/LiensConfidentialite';
 
 const LANGUES_ORALES = [
   { code: 'en-US', prefixe: 'en', nom: 'Anglais' },
@@ -915,6 +917,8 @@ export default function Profil({ navigation }) {
           >
             <Text style={{ color: t.couleur.texte, fontSize: t.police.normale, fontWeight: '650' }}>Se déconnecter</Text>
           </Pressable>
+          <SuppressionCompte />
+          <LiensConfidentialite couleurTexte={t.couleur.attenue} couleurLien={t.couleur.accent} />
         </View>
       </ScrollView>
     </SafeAreaView>

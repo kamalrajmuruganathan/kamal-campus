@@ -48,6 +48,9 @@ jobs:
           set -e
           rm -rf site && mkdir -p site/app
           cp web-vitrine/*.html site/
+          # Une page « Réviser la 3e gratuitement » par classe, sitemap.xml et robots.txt,
+          # calculés depuis contenu/ et l'index (après « npm run preparer »).
+          node outils/generer-vitrine-classes.mjs site
           # Nombre réel de chapitres (un dossier contenu/<niveau>/<parcours>/<slug>/ par chapitre)
           # écrit dans chaque <span class="nb-chapitres">…</span> de la vitrine.
           NB=$(ls -d contenu/*/*/*/ | wc -l)

@@ -117,3 +117,41 @@ test('jours restants : 7 le lundi, 1 le dimanche', () => {
   attendus.forEach((n, k) => assert.equal(joursRestants(ajouter('2026-10-26', k)), n));
   assert.equal(joursRestants('2027-01-03'), 1); // dimanche, semaine à cheval sur deux années
 });
+
+test('défis datés (`depuis`) : jamais tirés avant leur lundi, fréquence raisonnable ensuite', () => {
+  // Un défi daté est toujours un lundi, et tous les défis datés sont en fin de catalogue (règle qui garde les tirages passés).
+  const premierDate = CATALOGUE.findIndex((d) => d.depuis);
+  assert.ok(premierDate > 0);
+  CATALOGUE.slice(premierDate).forEach((d) => assert.ok(d.depuis, `${d.id} : un défi non daté après un défi daté`));
+  for (const d of CATALOGUE.filter((x) => x.depuis)) assert.equal(new Date(`${d.depuis}T00:00:00Z`).getUTCDay(), 1, d.id);
+
+  const dates = CATALOGUE.filter((d) => d.depuis);
+  let lundi = '2025-01-06';
+  for (let s = 0; s < 150; s += 1) {
+    for (const id of idsDefisDeLaSemaine(lundi)) {
+      const d = CATALOGUE.find((c) => c.id === id);
+      assert.ok(!d.depuis || d.depuis <= lundi, `${id} tiré la semaine du ${lundi}`);
+    }
+    lundi = ajouter(lundi, 7);
+  }
+
+  // Sur 10 ans après l'entrée du dernier défi : chaque défi sort entre 5 % et 40 % des semaines.
+  const vus = new Map();
+  const N = 520;
+  lundi = dates.map((d) => d.depuis).sort().pop();
+  for (let s = 0; s < N; s += 1) {
+    for (const id of idsDefisDeLaSemaine(lundi)) vus.set(id, (vus.get(id) || 0) + 1);
+    lundi = ajouter(lundi, 7);
+  }
+  for (const d of CATALOGUE) {
+    const f = (vus.get(d.id) || 0) / N;
+    assert.ok(f >= 0.05 && f <= 0.4, `défi ${d.id} : ${(f * 100).toFixed(1)} % des semaines`);
+  }
+  // Par famille : une famille de 2 défis (orthographe) sort environ une semaine sur 2, comme les QCM (3 défis) ;
+  // aucune ne prend presque toutes les semaines.
+  const parFamille = new Map();
+  for (const d of CATALOGUE) parFamille.set(d.famille, (parFamille.get(d.famille) || 0) + (vus.get(d.id) || 0));
+  for (const [fam, k] of parFamille) assert.ok(k / N >= 0.15 && k / N <= 0.7, `famille ${fam} : ${((k / N) * 100).toFixed(1)} %`);
+  const ortho = parFamille.get('orthographe') / N;
+  assert.ok(ortho >= 0.3 && ortho <= 0.55, `orthographe : ${(ortho * 100).toFixed(1)} %`);
+});

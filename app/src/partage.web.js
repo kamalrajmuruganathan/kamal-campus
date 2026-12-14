@@ -41,3 +41,46 @@ export async function partagerVue(ref) {
     return false;
   }
 }
+
+/**
+ * Partage d'un texte (invitation…) — version WEB : feuille de partage du navigateur
+ * (téléphone), sinon copie dans le presse-papiers.
+ * Renvoie 'partage' | 'annule' (feuille fermée) | 'copie' | null (rien n'a marché).
+ */
+export async function partagerTexte({ titre, texte }) {
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: titre, text: texte });
+      return 'partage';
+    } catch (e) {
+      if (e && e.name === 'AbortError') return 'annule';
+      // partage refusé (ordinateur sans cible…) : on copie à la place
+    }
+  }
+  return (await copierTexte(texte)) ? 'copie' : null;
+}
+
+/** Copie un texte dans le presse-papiers (API moderne, sinon ancienne méthode). Renvoie vrai si c'est fait. */
+export async function copierTexte(texte) {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(texte);
+      return true;
+    } catch { /* ancienne méthode ci-dessous */ }
+  }
+  try {
+    if (typeof document === 'undefined') return false;
+    const zone = document.createElement('textarea');
+    zone.value = texte;
+    zone.setAttribute('readonly', '');
+    zone.style.position = 'fixed';
+    zone.style.opacity = '0';
+    document.body.appendChild(zone);
+    zone.select();
+    const ok = document.execCommand('copy');
+    zone.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}

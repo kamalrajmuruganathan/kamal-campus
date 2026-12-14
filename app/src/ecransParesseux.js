@@ -35,9 +35,13 @@ export { default as EspaceEnseignant } from './ecrans/EspaceEnseignant';
 export { default as MesClasses } from './ecrans/MesClasses';
 export { default as Dictees } from './ecrans/Dictees';
 export { default as Orthographe } from './ecrans/Orthographe';
+export { default as CalculMental } from './ecrans/CalculMental';
+export { default as Conjugaison } from './ecrans/Conjugaison';
+export { default as Vocabulaire } from './ecrans/Vocabulaire';
 export { default as Vacances } from './ecrans/Vacances';
 export { default as DefisSemaine } from './ecrans/DefisSemaine';
 export { default as TableauDeBord } from './ecrans/TableauDeBord';
+export { default as InviterAmi } from './ecrans/InviterAmi';
 export { default as Positionnement } from './ecrans/Positionnement';
 /** Rien à précharger sur téléphone : tout est déjà dans l'appli. */
 export function prechargerEcrans() {}

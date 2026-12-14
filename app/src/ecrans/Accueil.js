@@ -27,6 +27,9 @@ import { prochaineAction } from '../coach';
 import { useLangue } from '../i18n';
 import { resume as resumeCarnet, depuisAnciennesErreurs } from '../../lib/carnet';
 import { resumeAccueil as resumeOrtho } from '../../lib/orthographe';
+import { resumeAccueil as resumeCalcul } from '../../lib/calculMental/resume.js';
+import { resumeAccueil as resumeConj } from '../../lib/conjugaison';
+import { resumeAccueil as resumeVoca } from '../../lib/vocabulaire';
 import { defisDeLaSemaine, nombreReussis } from '../../lib/defisSemaine';
 import { etatDuJour, libelleSeance, planActif } from '../../lib/vacances';
 import { sessionsDuJour } from '../../lib/stats';
@@ -407,6 +410,40 @@ export default function Accueil({ navigation }) {
           <View style={{ height: t.espace.m }} />
           <Carte
             t={t}
+            titre="⚡ Conjugaison éclair"
+            sousTitre={(() => {
+              const r = resumeConj(profil.conjugaison);
+              if (r.aRevoir > 0) return `${r.aRevoir} conjugaison${r.aRevoir > 1 ? 's' : ''} à revoir`;
+              if (r.maitrises > 0) return `${r.maitrises} temps maîtrisé${r.maitrises > 1 ? 's' : ''} · série de 10, chrono en option`;
+              return 'Conjugue vite et juste : 3 niveaux, du CE1 à la Terminale';
+            })()}
+            couleur={t.couleur.francais}
+            onPress={() => navigation.navigate('Conjugaison')}
+          />
+          <View style={{ height: t.espace.m }} />
+          <Carte
+            t={t}
+            titre="🧮 Calcul mental"
+            sousTitre={resumeCalcul(profil.calculMental)}
+            couleur={t.couleur.maths}
+            onPress={() => navigation.navigate('CalculMental')}
+          />
+          <View style={{ height: t.espace.m }} />
+          <Carte
+            t={t}
+            titre="🗣️ Vocabulaire"
+            sousTitre={(() => {
+              const r = resumeVoca(profil.vocabulaire, dateLocale(new Date()));
+              if (r.aRevoir > 0) return `${r.aRevoir} mot${r.aRevoir > 1 ? 's' : ''} à revoir aujourd’hui`;
+              if (r.maitrises > 0) return `${r.maitrises} mot${r.maitrises > 1 ? 's' : ''} maîtrisé${r.maitrises > 1 ? 's' : ''}`;
+              return 'Anglais, espagnol, allemand, italien : des mots par thème, 3 niveaux';
+            })()}
+            couleur={t.couleur.anglais}
+            onPress={() => navigation.navigate('Vocabulaire')}
+          />
+          <View style={{ height: t.espace.m }} />
+          <Carte
+            t={t}
             titre="📒 Mon carnet d’erreurs"
             sousTitre={(() => {
               const jour = dateLocale(new Date());
@@ -511,6 +548,14 @@ export default function Accueil({ navigation }) {
             sousTitre="Envoie un QR/code à un ami : mêmes questions, comparez vos scores"
             couleur={t.couleur.physique}
             onPress={() => navigation.navigate('Defi')}
+          />
+          <View style={{ height: t.espace.m }} />
+          <Carte
+            t={t}
+            titre="📨 Inviter un ami"
+            sousTitre="Envoie-lui le lien de Kamal Campus par WhatsApp, SMS ou message"
+            couleur={t.couleur.succes}
+            onPress={() => navigation.navigate('InviterAmi')}
           />
           <View style={{ height: t.espace.m }} />
           <Carte

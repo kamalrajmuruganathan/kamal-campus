@@ -20,7 +20,10 @@ import { appliquerXpJour, dateLocale } from '../../lib/serie';
 import { majErreurs } from '../../lib/erreurs';
 import { noter as noterCarnet, resultatsQcm, cleExo, depuisAnciennesErreurs, noterMaitriseesDuJour } from '../../lib/carnet';
 import { xpDictee, noterDictee } from '../../lib/dictee';
+import { enregistrerPartie as enregistrerPartieCalcul, xpPartie as xpPartieCalcul, choisirDifficulte as choisirDifficulteCalc } from '../../lib/calculMental';
 import { noter as noterOrtho, terminerSerie as finSerieOrtho, xpSerie as xpSerieOrtho, choisirDifficulte as choisirDifficulteOrtho } from '../../lib/orthographe';
+import { noter as noterConj, terminerSerie as finSerieConj, xpSerie as xpSerieConj, choisirDifficulte as choisirDifficulteConj } from '../../lib/conjugaison';
+import { noter as noterVoca, terminerSerie as finSerieVoca, xpSerie as xpSerieVoca, choisirLangue as choisirLangueVoca, choisirDifficulte as choisirDifficulteVoca } from '../../lib/vocabulaire';
 import { compterSemaine, appliquerBonusSemaine } from '../../lib/defisSemaine';
 import { noterActiviteVacances } from '../../lib/vacances';
 import { xpEpreuve, meilleureNote, ajouterEpreuve } from '../../lib/epreuve';
@@ -515,6 +518,7 @@ export function ProgressionProvider({ children }) {
     setProfil((p) => {
       const jour = dateLocale(new Date());
       const suivant = { ...p, orthographe: noterOrtho(p.orthographe, { regleId, phraseId, juste, jour, rapide }) };
+      if (juste) suivant.semaine = compterSemaine(p.semaine, jour, { orthoJustes: 1 }); // défi de la semaine
       sauverProfil(suivant);
       return suivant;
     });
@@ -541,7 +545,7 @@ export function ProgressionProvider({ children }) {
         xp: p.xp + points,
         xpParMatiere: { ...p.xpParMatiere },
         orthographe: finSerieOrtho(p.orthographe),
-        semaine: compterSemaine(p.semaine, jour, { orthographe: 1 }),
+        semaine: compterSemaine(p.semaine, jour, { orthographe: 1, orthoParfaite: total >= 5 && justes === total ? 1 : 0 }),
         historique: [
           { date: new Date().toISOString(), titre: 'Chasse aux fautes', justes, total, points, matiere: 'francais' },
           ...(p.historique || []),
@@ -549,6 +553,169 @@ export function ProgressionProvider({ children }) {
       };
       if (points > 0) {
         suivant.xpParMatiere.francais = (suivant.xpParMatiere.francais || 0) + points;
+        const se = calculerSerie(suivant, points);
+        Object.assign(suivant, {
+          jourCourant: se.jourCourant,
+          xpDuJour: se.xpDuJour,
+          serieJours: se.serieJours,
+          dernierJourValide: se.dernierJourValide,
+          meilleureSerieJours: se.meilleureSerieJours,
+        });
+        suivant.ligue = ligueAjouterXp(p.ligue, points, jour);
+      }
+      sauverProfil(suivant);
+      return suivant;
+    });
+    return { points, niveauApres, monteeDeNiveau: niveauApres > niveauAvant };
+  }, [profil]);
+
+  /** Calcul mental : niveau choisi (débutant, intermédiaire, expert), synchronisé entre appareils. */
+  const choisirDifficulteCalcul = useCallback((difficulte) => {
+    setProfil((p) => {
+      const suivant = { ...p, calculMental: choisirDifficulteCalc(p.calculMental, difficulte) };
+      sauverProfil(suivant);
+      return suivant;
+    });
+  }, []);
+
+  /**
+   * Calcul mental : fin d'une partie (série de 10 ou 60 secondes) → XP, record, historique.
+   * @returns {{ points, nouveauRecord, ancien, niveauApres, monteeDeNiveau }}
+   */
+  const terminerCalculMental = useCallback(({ classe, difficulte, mode, justes, total, temps }) => {
+    const points = xpPartieCalcul({ mode, difficulte, justes, total });
+    const date = new Date().toISOString();
+    const partie = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, date, classe, difficulte, mode, justes, total, temps, points };
+    const { nouveauRecord, ancien } = enregistrerPartieCalcul(profil.calculMental, partie);
+    const niveauAvant = niveauPourXp(profil.xp).niveau;
+    const niveauApres = niveauPourXp(profil.xp + points).niveau;
+    setProfil((p) => {
+      const jour = dateLocale(new Date());
+      const suivant = {
+        ...p,
+        xp: p.xp + points,
+        xpParMatiere: { ...p.xpParMatiere },
+        calculMental: enregistrerPartieCalcul(p.calculMental, partie).etat,
+        semaine: compterSemaine(p.semaine, jour, { calcul: 1 }),
+        historique: [
+          { date, titre: 'Calcul mental', justes, total, points, matiere: 'mathematiques' },
+          ...(p.historique || []),
+        ].slice(0, MAX_HISTORIQUE),
+      };
+      if (points > 0) {
+        suivant.xpParMatiere.mathematiques = (suivant.xpParMatiere.mathematiques || 0) + points;
+        const se = calculerSerie(suivant, points);
+        Object.assign(suivant, {
+          jourCourant: se.jourCourant,
+          xpDuJour: se.xpDuJour,
+          serieJours: se.serieJours,
+          dernierJourValide: se.dernierJourValide,
+          meilleureSerieJours: se.meilleureSerieJours,
+        });
+        suivant.ligue = ligueAjouterXp(p.ligue, points, jour);
+      }
+      sauverProfil(suivant);
+      return suivant;
+    });
+    return { points, nouveauRecord, ancien, niveauApres, monteeDeNiveau: niveauApres > niveauAvant };
+  }, [profil]);
+
+  /** Conjugaison éclair : une réponse (progression du temps, questions à revoir). */
+  const noterConjugaison = useCallback(({ cle, temps, juste }) => {
+    setProfil((p) => {
+      const suivant = { ...p, conjugaison: noterConj(p.conjugaison, { cle, temps, juste }) };
+      sauverProfil(suivant);
+      return suivant;
+    });
+  }, []);
+
+  /** Conjugaison éclair : niveau choisi (débutant, intermédiaire, expert), synchronisé entre appareils. */
+  const choisirDifficulteConjugaison = useCallback((difficulte) => {
+    setProfil((p) => {
+      const suivant = { ...p, conjugaison: choisirDifficulteConj(p.conjugaison, difficulte) };
+      sauverProfil(suivant);
+      return suivant;
+    });
+  }, []);
+
+  /** Conjugaison éclair : fin d'une série (XP comme la chasse aux fautes ; record du mode chrono si 10/10). */
+  const terminerSerieConjugaison = useCallback(({ justes, total, difficulte = 'debutant', chronoMs = null }) => {
+    const points = xpSerieConj(justes, total, difficulte);
+    const niveauAvant = niveauPourXp(profil.xp).niveau;
+    const niveauApres = niveauPourXp(profil.xp + points).niveau;
+    const { record } = finSerieConj(profil.conjugaison, { justes, total, difficulte, chronoMs });
+    setProfil((p) => {
+      const jour = dateLocale(new Date());
+      const suivant = {
+        ...p,
+        xp: p.xp + points,
+        xpParMatiere: { ...p.xpParMatiere },
+        conjugaison: finSerieConj(p.conjugaison, { justes, total, difficulte, chronoMs }).etat,
+        semaine: compterSemaine(p.semaine, jour, { conjugaison: 1 }),
+        historique: [
+          { date: new Date().toISOString(), titre: 'Conjugaison éclair', justes, total, points, matiere: 'francais' },
+          ...(p.historique || []),
+        ].slice(0, MAX_HISTORIQUE),
+      };
+      if (points > 0) {
+        suivant.xpParMatiere.francais = (suivant.xpParMatiere.francais || 0) + points;
+        const se = calculerSerie(suivant, points);
+        Object.assign(suivant, {
+          jourCourant: se.jourCourant,
+          xpDuJour: se.xpDuJour,
+          serieJours: se.serieJours,
+          dernierJourValide: se.dernierJourValide,
+          meilleureSerieJours: se.meilleureSerieJours,
+        });
+        suivant.ligue = ligueAjouterXp(p.ligue, points, jour);
+      }
+      sauverProfil(suivant);
+      return suivant;
+    });
+    return { points, niveauApres, monteeDeNiveau: niveauApres > niveauAvant, record };
+  }, [profil]);
+
+  /** Vocabulaire : une réponse (révision espacée du mot). */
+  const noterVocabulaire = useCallback(({ motId, juste }) => {
+    setProfil((p) => {
+      const jour = dateLocale(new Date());
+      const suivant = { ...p, vocabulaire: noterVoca(p.vocabulaire, { motId, juste, jour }) };
+      sauverProfil(suivant);
+      return suivant;
+    });
+  }, []);
+
+  /** Vocabulaire : langue et/ou niveau choisis (synchronisés entre appareils). */
+  const reglerVocabulaire = useCallback(({ langue = null, difficulte = null }) => {
+    setProfil((p) => {
+      let v = p.vocabulaire;
+      if (langue) v = choisirLangueVoca(v, langue);
+      if (difficulte) v = choisirDifficulteVoca(v, difficulte);
+      const suivant = { ...p, vocabulaire: v };
+      sauverProfil(suivant);
+      return suivant;
+    });
+  }, []);
+
+  /** Vocabulaire : fin d'une série (XP par bonne réponse : 2, 3 ou 4 selon le niveau ; +5 si sans faute). */
+  const terminerSerieVocabulaire = useCallback(({ langue, theme = null, titre = 'Vocabulaire', justes, total, difficulte = 'debutant' }) => {
+    const points = xpSerieVoca(justes, total, difficulte);
+    const niveauAvant = niveauPourXp(profil.xp).niveau;
+    const niveauApres = niveauPourXp(profil.xp + points).niveau;
+    setProfil((p) => {
+      const jour = dateLocale(new Date());
+      const suivant = {
+        ...p,
+        xp: p.xp + points,
+        xpParMatiere: { ...p.xpParMatiere },
+        vocabulaire: finSerieVoca(p.vocabulaire, { langue, theme, difficulte, justes, total, points }),
+        historique: [
+          { date: new Date().toISOString(), titre, justes, total, points, matiere: langue },
+          ...(p.historique || []),
+        ].slice(0, MAX_HISTORIQUE),
+      };
+      if (points > 0) {
+        suivant.xpParMatiere[langue] = (suivant.xpParMatiere[langue] || 0) + points;
         const se = calculerSerie(suivant, points);
         Object.assign(suivant, {
           jourCourant: se.jourCourant,
@@ -592,7 +759,9 @@ export function ProgressionProvider({ children }) {
     <ProgressionContexte.Provider
       value={{
         profil, charge, enregistrerResultat, enregistrerFlashcards, enregistrerEnigme, enregistrerExercice,
-        enregistrerDictee, enregistrerEpreuve, noterExerciceCarnet, noterOrthographe, terminerSerieOrthographe, choisirDifficulteOrthographe, reinitialiser, definirReglages, terminerOnboarding, basculerFavori, noterCarteSrs,
+        enregistrerDictee, enregistrerEpreuve, noterExerciceCarnet, noterOrthographe, terminerSerieOrthographe, choisirDifficulteOrthographe, terminerCalculMental, choisirDifficulteCalcul,
+        noterConjugaison, terminerSerieConjugaison, choisirDifficulteConjugaison,
+        noterVocabulaire, reglerVocabulaire, terminerSerieVocabulaire, reinitialiser, definirReglages, terminerOnboarding, basculerFavori, noterCarteSrs,
       }}
     >
       {children}
@@ -627,6 +796,14 @@ export function useProgression() {
       noterOrthographe: () => {},
       terminerSerieOrthographe: () => ({ points: 0, niveauApres: 1, monteeDeNiveau: false }),
       choisirDifficulteOrthographe: () => {},
+      terminerCalculMental: () => ({ points: 0, nouveauRecord: false, ancien: undefined, niveauApres: 1, monteeDeNiveau: false }),
+      choisirDifficulteCalcul: () => {},
+      noterConjugaison: () => {},
+      terminerSerieConjugaison: () => ({ points: 0, niveauApres: 1, monteeDeNiveau: false, record: false }),
+      choisirDifficulteConjugaison: () => {},
+      noterVocabulaire: () => {},
+      reglerVocabulaire: () => {},
+      terminerSerieVocabulaire: () => ({ points: 0, niveauApres: 1, monteeDeNiveau: false }),
       reinitialiser: () => {},
       definirReglages: () => {},
       terminerOnboarding: () => {},

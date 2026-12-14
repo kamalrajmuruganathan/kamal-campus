@@ -291,6 +291,9 @@ export function choisirPhrase({ etat, regles, phrasesParRegle: tout, niveau, jou
     else candidates = dispo.map((r) => r.id); // tout est maîtrisé : entretien sur toutes les règles
   }
   candidates = candidates.filter((id) => (phrasesParRegle[id] ?? []).length);
+  // Règles maîtrisées en cours de série : le plan désigne des règles dont les phrases ne sont pas
+  // chargées → on finit la série avec les règles chargées (sinon « Phrase suivante » restait bloqué).
+  if (!candidates.length && !regleId) candidates = Object.keys(phrasesParRegle).filter((id) => phrasesParRegle[id]?.length);
   if (!candidates.length) return null;
   // Une règle dont toutes les phrases sont déjà dans la série n'est choisie qu'en dernier recours.
   const dejaVues = new Set(exclure);

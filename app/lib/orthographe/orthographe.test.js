@@ -167,6 +167,19 @@ test('choix de la phrase : tout maîtrisé → entretien sur toutes les règles 
   assert.ok(p);
 });
 
+test('choix de la phrase : règles maîtrisées en cours de série → la série continue avec les règles chargées', () => {
+  // Seules r1, r2, r3 sont chargées ; après 5 bonnes réponses, r1 est maîtrisée et le plan propose r4 (non chargée).
+  const jour = '2026-12-09';
+  const charge = { r1: PHRASES.r1, r2: PHRASES.r2, r3: PHRASES.r3 };
+  let e = etatVide();
+  for (const r of ['r1', 'r2', 'r3']) for (let i = 0; i < 5; i++) e = noter(e, { regleId: r, phraseId: `${r}-0${i + 1}`, juste: true, jour, maintenant: i });
+  const p = choisirPhrase({ etat: e, regles: REGLES, phrasesParRegle: charge, niveau: 'ce2', jour, alea: alea(5) });
+  assert.ok(p, 'aucune phrase : « Phrase suivante » resterait bloqué');
+  assert.match(p.id, /^r[123]-/);
+  // Rien de chargé : null (erreur de réseau affichée par l'écran).
+  assert.equal(choisirPhrase({ etat: e, regles: REGLES, phrasesParRegle: {}, niveau: 'ce2', jour, alea: alea(5) }), null);
+});
+
 test('XP et résumé', () => {
   assert.equal(xpSerie(10, 10), 25);
   assert.equal(xpSerie(7, 10), 14);
