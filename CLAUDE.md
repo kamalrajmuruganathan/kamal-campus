@@ -498,11 +498,11 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   Bug corrigé au passage : après plusieurs bonnes réponses, une règle maîtrisée en cours de série faisait choisir une règle non
   chargée → « Phrase suivante » ne faisait plus rien (`choisirPhrase` finit maintenant la série avec les règles chargées).
 
-## 33. Les 6 chantiers du 11/12/2026 (« On fait tt ») — sur `upgrade-sdk57`, NON publiés
+## 33. Les 6 chantiers du 11/12/2026 (« On fait tt ») — PUBLIÉS le 14/12/2026 (PR #23, main `0522939`)
 Écrits par des agents dans des worktrees, fusionnés, puis relus par des relecteurs indépendants.
-- **Défis de la semaine « chasse aux fautes »** + correctif « Phrase suivante » bloqué (voir § 32). À publier AVANT le lundi 14/12/2026.
+- **Défis de la semaine « chasse aux fautes »** + correctif « Phrase suivante » bloqué (voir § 32). Défis datés `depuis: '2026-12-21'`.
 - **Devoirs « chasse aux fautes »** dans l'Espace enseignant (`lib/enseignant`, `cloud/enseignant.js`, `useReglesOrthographe.js`,
-  `Orthographe.js` param `devoir`). **SQL `outils/sql/devoirs_orthographe.sql` NON exécuté** (sans lui : « pas encore activés »).
+  `Orthographe.js` param `devoir`). SQL `outils/sql/devoirs_orthographe.sql` APPLIQUÉ par Claude le 14/12.
   Limites : score déclaré par l'appli, existence de la règle non vérifiée en SQL.
 - **Visibilité** : `outils/generer-vitrine-classes.mjs` (14 pages par classe + sitemap.xml/robots.txt, générés dans pages.yml) ;
   `web-vitrine/affiche.html` (QR : `outils/generer-qr-affiche.mjs`) ; `docs/kit-communication.md` ; écran `InviterAmi.js` (`lib/invitation`).
@@ -518,7 +518,15 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   les 4 langues). Relu par 4 relecteurs (≈ 165 corrections). Phrase à trous : seules les variantes au même article sont acceptées.
 - **Stores** : `app/app.json` (identifiant `fr.kamalcampus.app`, définitif au 1er envoi — à valider), `eas.json`, `expo-splash-screen`,
   images `outils/stores/generer-images.py`, `docs/fiche-stores.md`, `docs/captures-stores/`, `docs/guide-appli-mobile.md`.
-  **Suppression du compte** dans l'appli (Compte → « 🗑️ Supprimer mon compte ») : **SQL `outils/sql/suppression_compte.sql` NON exécuté**.
+  **Suppression du compte** dans l'appli (Compte → « 🗑️ Supprimer mon compte ») : SQL `outils/sql/suppression_compte.sql` APPLIQUÉ par Claude le 14/12.
   Liens Confidentialité/Mentions légales dans l'appli. **Bloquant avant envoi** : la Discussion entre amis n'a ni « Signaler » ni
   « Bloquer » (règle Apple 1.2) — choix de Kamal attendu.
-- Contrôles au 11/12 : `npm test` 1 352 OK ; e2e 77 OK.
+- Contrôles : `npm test` 1 352 OK ; e2e 77 OK ; balayage complet (959 chapitres + tous les écrans) : 0 erreur ; CI et déploiement Pages verts.
+
+## 34. Accueil simplifié (14/12/2026) — sur `upgrade-sdk57`, non publié
+- `src/ecrans/Accueil.js` : barre de 4 onglets en bas (🏠 Accueil, 🎯 S’entraîner, 📝 Examens, 👥 Ensemble ; état local `onglet`,
+  gardé au retour d'un écran ; pastille des demandes d'ami sur « Ensemble »). Accueil : prochaine action, contrôle, vacances,
+  matières de la classe, Rechercher, progression, défis de la semaine, quêtes. Les autres onglets : cartes rangées par rubrique
+  (`RUBRIQUES`), `cacher: true` pour les cartes sans intérêt dans la classe (primaire : Outils, Bac blanc, Mode examen, Sujets,
+  Annales ; CP : Conjugaison). « Ma progression » et « À propos » dans Ensemble. Rien n'a été supprimé.
+- Tests d'écran : `toucher()` (e2e/outils.js) cherche la carte dans les onglets si elle n'est pas à l'écran. e2e 78 OK (×2), balayage des écrans 0 erreur.

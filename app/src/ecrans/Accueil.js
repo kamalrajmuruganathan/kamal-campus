@@ -1,5 +1,6 @@
 /**
- * Écran d'accueil — choix du niveau puis du parcours.
+ * Écran d'accueil — 4 onglets en bas (Accueil, S’entraîner, Examens, Ensemble) pour que l'élève ne se perde pas.
+ * L'onglet Accueil : prochaine action, matières de la classe, progression, défis. Les autres : cartes rangées par rubrique.
  *
  * ⚠️ Point de conception important : on ne demande PAS « ta filière ».
  * Les filières S/ES/L n'existent plus. En Première générale, deux programmes
@@ -41,6 +42,8 @@ export default function Accueil({ navigation }) {
   const { L } = useLangue();
   const resumeDevoirs = useResumeDevoirs();
   const [niveau, setNiveau] = useState(profil.niveauParDefaut ?? null);
+  // Onglet affiché (gardé quand on revient d'un autre écran).
+  const [onglet, setOnglet] = useState('accueil');
   const prog = niveauPourXp(profil.xp);
   const masc = mascotteNiveau(prog.niveau);
   const jourA = dateLocale(new Date());
@@ -76,12 +79,119 @@ export default function Accueil({ navigation }) {
   const totalQuestions = CHAPITRES.reduce((s, c) => s + c.nbQuestions, 0);
   const nbMatieres = new Set(CHAPITRES.map((c) => c.matiere)).size;
 
+  const primaire = ['cp', 'ce1', 'ce2', 'cm1', 'cm2'].includes(niveau);
+  const resumeO = resumeOrtho(profil.orthographe, jourA);
+  const resumeC = resumeConj(profil.conjugaison);
+  const resumeV = resumeVoca(profil.vocabulaire, jourA);
+  const resumeK = resumeCarnet(Array.isArray(profil.carnet) ? profil.carnet : depuisAnciennesErreurs(profil.erreurs, jourA), jourA);
+
+  // Les autres onglets : des listes de cartes rangées par rubrique (rien n'est supprimé, tout est rangé).
+  // `cacher: true` = sans intérêt pour la classe choisie (ex. annales du bac en primaire).
+  const RUBRIQUES = {
+    entrainer: [
+      ['Réviser', [
+        { titre: L('card.reviser.t'), sousTitre: L('card.reviser.s'), couleur: t.couleur.alerte, ecran: 'Revision' },
+        { titre: '📒 Mon carnet d’erreurs', couleur: t.couleur.erreur, ecran: 'ModeErreurs',
+          sousTitre: resumeK.aujourdhui > 0 ? `${resumeK.aujourdhui} erreur${resumeK.aujourdhui > 1 ? 's' : ''} à revoir aujourd’hui`
+            : resumeK.total > 0 ? `Rien à revoir aujourd’hui · ${resumeK.total} en attente` : 'Les questions et exercices ratés reviennent ici au bon moment' },
+        { titre: '🧠 Révision intelligente', sousTitre: 'Répétition espacée : les cartes reviennent au bon moment', couleur: t.couleur.succes, ecran: 'RevisionSRS' },
+        { titre: '⏱️ Révision express (2 min)', sousTitre: 'Un max de questions en 2 minutes chrono — l’XP compte pour ta série', couleur: t.couleur.succes, ecran: 'Express' },
+        { titre: L('card.favoris.t'), sousTitre: L('card.favoris.s'), couleur: t.couleur.accent, ecran: 'Favoris' },
+      ]],
+      ['Français et langues', [
+        { titre: '✍️ Dictées', sousTitre: 'Écoute, écris, corrige : du CP à la 3e, et en anglais, espagnol, allemand, italien', couleur: t.couleur.francais, ecran: 'Dictees' },
+        { titre: '🔎 Chasse aux fautes', couleur: t.couleur.francais, ecran: 'Orthographe',
+          sousTitre: resumeO.aRevoir > 0 ? `${resumeO.aRevoir} règle${resumeO.aRevoir > 1 ? 's' : ''} à revoir aujourd’hui`
+            : resumeO.maitrisees > 0 ? `${resumeO.maitrisees} règle${resumeO.maitrisees > 1 ? 's' : ''} d’orthographe maîtrisée${resumeO.maitrisees > 1 ? 's' : ''}`
+              : 'Trouve les fautes dans la phrase : 3 niveaux, du CP à la Terminale' },
+        { titre: '⚡ Conjugaison éclair', couleur: t.couleur.francais, ecran: 'Conjugaison', cacher: niveau === 'cp',
+          sousTitre: resumeC.aRevoir > 0 ? `${resumeC.aRevoir} conjugaison${resumeC.aRevoir > 1 ? 's' : ''} à revoir`
+            : resumeC.maitrises > 0 ? `${resumeC.maitrises} temps maîtrisé${resumeC.maitrises > 1 ? 's' : ''} · série de 10, chrono en option`
+              : 'Conjugue vite et juste : 3 niveaux, du CE1 à la Terminale' },
+        { titre: '🗣️ Vocabulaire', couleur: t.couleur.anglais, ecran: 'Vocabulaire',
+          sousTitre: resumeV.aRevoir > 0 ? `${resumeV.aRevoir} mot${resumeV.aRevoir > 1 ? 's' : ''} à revoir aujourd’hui`
+            : resumeV.maitrises > 0 ? `${resumeV.maitrises} mot${resumeV.maitrises > 1 ? 's' : ''} maîtrisé${resumeV.maitrises > 1 ? 's' : ''}`
+              : 'Anglais, espagnol, allemand, italien : des mots par thème, 3 niveaux' },
+      ]],
+      ['Maths et sciences', [
+        { titre: '🧮 Calcul mental', sousTitre: resumeCalcul(profil.calculMental), couleur: t.couleur.maths, ecran: 'CalculMental' },
+        { titre: L('card.enigmes.t'), sousTitre: L('card.enigmes.s'), couleur: t.couleur.physique, ecran: 'Enigmes' },
+        { titre: L('card.resolveur.t'), sousTitre: L('card.resolveur.s'), couleur: t.couleur.succes, ecran: 'Resolveur' },
+        { titre: L('card.formulaires.t'), sousTitre: L('card.formulaires.s'), couleur: t.couleur.accent, ecran: 'Formulaires' },
+        { titre: L('card.outils.t'), sousTitre: L('card.outils.s'), couleur: t.couleur.succes, ecran: 'Outils', cacher: primaire },
+      ]],
+    ],
+    examens: [
+      ['Préparer', [
+        { titre: '📝 Je révise mon contrôle', sousTitre: 'Choisis tes chapitres et la date : un programme jour par jour', couleur: t.couleur.accent, ecran: 'Controle' },
+        { titre: '🧭 Test de positionnement', sousTitre: '15 questions sur toute l’année pour savoir par quels chapitres commencer', couleur: t.couleur.succes, ecran: 'Positionnement' },
+        { titre: '🗓️ Planning d’étude', couleur: t.couleur.physique, ecran: 'Planning',
+          sousTitre: (profil.planning || []).length > 0
+            ? `${profil.planning.length} créneau${profil.planning.length > 1 ? 'x' : ''} · rappels programmés`
+            : 'Programme tes créneaux et reçois un rappel à l’heure' },
+        { titre: '🏖️ Révisions de vacances', couleur: t.couleur.succes, ecran: 'Vacances',
+          sousTitre: vac
+            ? (vac.termine ? `Programme terminé : ${vac.faites}/${vac.total} séances` : `${vac.faites}/${vac.total} séances faites · environ 20 min par jour`)
+            : 'Revois l’année passée : un programme de 20 min par jour, de 2 à 6 semaines' },
+      ]],
+      ['M’évaluer', [
+        { titre: '🎓 Examen sur mesure', sousTitre: 'Brevet ou bac blanc sur tes chapitres : QCM et exercices, noté sur 20', couleur: t.couleur.accent, ecran: 'ExamenSurMesure' },
+        { titre: L('card.bacblanc.t'), sousTitre: L('card.bacblanc.s'), couleur: t.couleur.accent, ecran: 'BacBlanc', cacher: primaire },
+        { titre: '📝 Mode examen', sousTitre: 'Passe un bac blanc en conditions réelles : chrono, sans correction, note à la fin', couleur: t.couleur.erreur, ecran: 'ModeExamen', cacher: primaire },
+        { titre: L('card.sujets.t'), sousTitre: L('card.sujets.s'), couleur: t.couleur.physique, ecran: 'Sujets', cacher: primaire },
+        { titre: '📎 Annales officielles', sousTitre: 'Liens vers les vrais sujets (éduscol, APMEP…)', detail: 'Sources gratuites, à télécharger', couleur: t.couleur.accent, ecran: 'Annales', cacher: primaire },
+      ]],
+    ],
+    ensemble: [
+      ['Avec mes amis', [
+        { titre: '👥 Amis et défis', sousTitre: 'Ajoute tes amis, défie-les sur un chapitre et compare vos scores', couleur: t.couleur.accent, ecran: 'Defis' },
+        { titre: '🏆 Classement entre amis', sousTitre: 'Qui a gagné le plus d’XP cette semaine ?', couleur: t.couleur.alerte, ecran: 'Classement' },
+        { titre: '🏆 Ligue hebdo', sousTitre: 'Grimpe du Bronze au Diamant en gagnant des XP chaque semaine', couleur: t.couleur.alerte, ecran: 'Ligue' },
+        { titre: '⚔️ Duel à deux', sousTitre: 'Défi sur un même téléphone : qui aura le meilleur score ?', couleur: t.couleur.alerte, ecran: 'Duel' },
+        { titre: '📲 Défi à distance', sousTitre: 'Envoie un QR/code à un ami : mêmes questions, comparez vos scores', couleur: t.couleur.physique, ecran: 'Defi' },
+        { titre: '📨 Inviter un ami', sousTitre: 'Envoie-lui le lien de Kamal Campus par WhatsApp, SMS ou message', couleur: t.couleur.succes, ecran: 'InviterAmi' },
+      ]],
+      ['Famille et école', [
+        { titre: '👨‍👩‍👧 Espace parent', sousTitre: 'Un parent peut suivre ta progression avec un code', couleur: t.couleur.accent, ecran: 'EspaceParent' },
+        { titre: '🧑‍🏫 Mes classes · Espace enseignant', sousTitre: resumeDevoirs, couleur: t.couleur.physique, ecran: 'MesClasses' },
+      ]],
+    ],
+  };
+
+  const listeCartes = (rubriques) => rubriques.map(([nom, cartes]) => {
+    const vues = cartes.filter((c) => !c.cacher);
+    if (!vues.length) return null;
+    return (
+      <View key={nom} style={{ marginTop: t.espace.l }}>
+        <Text accessibilityRole="header" aria-level={2} style={[st.section, { color: t.couleur.attenue }]}>{nom.toUpperCase()}</Text>
+        {vues.map((c, i) => (
+          <View key={c.ecran} style={{ marginTop: i ? t.espace.m : 0 }}>
+            <Carte t={t} titre={c.titre} sousTitre={c.sousTitre} detail={c.detail} couleur={c.couleur} onPress={() => navigation.navigate(c.ecran)} />
+          </View>
+        ))}
+      </View>
+    );
+  });
+
+  const ONGLETS = [
+    { id: 'accueil', icone: '🏠', nom: 'Accueil' },
+    { id: 'entrainer', icone: '🎯', nom: 'S’entraîner' },
+    { id: 'examens', icone: '📝', nom: 'Examens' },
+    { id: 'ensemble', icone: '👥', nom: 'Ensemble', pastille: nbDemandes },
+  ];
+  const TITRES = { entrainer: 'S’entraîner', examens: 'Examens et contrôles', ensemble: 'Ensemble' };
+  const INTROS = {
+    entrainer: 'Des activités courtes pour progresser un peu chaque jour.',
+    examens: 'Prépare un contrôle, teste-toi, passe un examen blanc.',
+    ensemble: 'Joue avec tes amis, ta famille ou ta classe.',
+  };
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.couleur.fond }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ padding: t.espace.l, paddingBottom: t.espace.xxl }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.couleur.fond }} edges={['top', 'bottom']}>
+      <ScrollView key={onglet} contentContainerStyle={{ padding: t.espace.l, paddingBottom: t.espace.xxl }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.espace.m }}>
           <Text accessibilityRole="header" aria-level={1} style={{ color: t.couleur.texte, fontSize: t.police.titre, fontWeight: '700', flexShrink: 1 }}>
-            {profil.prenom ? L('home.salut', { prenom: profil.prenom }) : 'Kamal Campus'}
+            {onglet !== 'accueil' ? TITRES[onglet] : profil.prenom ? L('home.salut', { prenom: profil.prenom }) : 'Kamal Campus'}
           </Text>
           {/* Amis : toujours visible en haut de l'accueil, avec le nombre de demandes reçues */}
           <Pressable
@@ -103,6 +213,27 @@ export default function Accueil({ navigation }) {
             )}
           </Pressable>
         </View>
+
+        {onglet !== 'accueil' ? (
+          <>
+            <Text style={{ color: t.couleur.attenue, fontSize: t.police.normale, marginTop: 4 }}>{INTROS[onglet]}</Text>
+            {listeCartes(RUBRIQUES[onglet])}
+            {onglet === 'ensemble' && (
+              <View style={{ marginTop: t.espace.l }}>
+                <Text accessibilityRole="header" aria-level={2} style={[st.section, { color: t.couleur.attenue }]}>MOI</Text>
+                <Carte t={t} titre="📈 Ma progression" sousTitre="Niveau, badges, statistiques, réglages et compte" couleur={t.couleur.accent} onPress={() => navigation.navigate('Profil')} />
+                <Text
+                  onPress={() => navigation.navigate('APropos')}
+                  accessibilityRole="button"
+                  style={{ color: t.couleur.attenue, fontSize: t.police.petite, textAlign: 'center', marginTop: t.espace.l, paddingVertical: 14, textDecorationLine: 'underline' }}
+                >
+                  {L('home.apropos')}
+                </Text>
+              </View>
+            )}
+          </>
+        ) : (
+        <>
         <Text style={{ color: t.couleur.attenue, fontSize: t.police.normale, marginTop: 4 }}>
           {L('app.sousTitre', { m: nbMatieres, n: CHAPITRES.length.toLocaleString('fr-FR'), q: totalQuestions.toLocaleString('fr-FR') })}
         </Text>
@@ -150,107 +281,6 @@ export default function Accueil({ navigation }) {
           </Pressable>
         )}
 
-        {/* Ma progression — niveau et XP, accès direct au profil */}
-        <Pressable
-          onPress={() => navigation.navigate('Profil')}
-          accessibilityRole="button"
-          accessibilityLabel={`Ma progression, niveau ${prog.niveau}, ${prog.titre}`}
-          style={({ pressed }) => [
-            st.progression,
-            {
-              backgroundColor: t.couleur.surface,
-              borderColor: t.couleur.trait,
-              borderRadius: t.rayon.m,
-              marginTop: t.espace.l,
-              opacity: pressed ? 0.7 : 1,
-            },
-          ]}
-        >
-          <View
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: t.couleur.accent,
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: t.espace.m,
-            }}
-          >
-            <Text style={{ fontSize: 22 }}>{masc.emoji}</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: t.couleur.texte, fontSize: t.police.normale, fontWeight: '650' }}>
-              Niveau {prog.niveau} · {masc.nom}
-            </Text>
-            <View style={[st.piste, { backgroundColor: t.couleur.trait, marginTop: 6 }]}>
-              <View
-                style={{
-                  width: `${Math.round(prog.progression * 100)}%`,
-                  height: '100%',
-                  backgroundColor: t.couleur.accent,
-                  borderRadius: 3,
-                }}
-              />
-            </View>
-            <Text style={{ color: t.couleur.attenue, fontSize: t.police.minuscule, marginTop: 4 }}>
-              {L('home.xp', { xp: profil.xp, r: prog.xpRestant, niv: prog.niveau + 1 })}
-            </Text>
-          </View>
-          {serie > 0 && (
-            <View style={{ alignItems: 'center', marginLeft: t.espace.s }}>
-              <Text style={{ fontSize: 18 }}>🔥</Text>
-              <Text style={{ color: t.couleur.texte, fontSize: t.police.petite, fontWeight: '800' }}>{serie}</Text>
-            </View>
-          )}
-          <Text style={{ color: t.couleur.attenue, fontSize: t.police.grande, marginLeft: t.espace.s }}>›</Text>
-        </Pressable>
-
-        {/* Quêtes du jour — objectifs légers, se réinitialisent chaque jour */}
-        <View style={{ marginTop: t.espace.m, padding: t.espace.m, backgroundColor: t.couleur.surface, borderRadius: t.rayon.m }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ color: t.couleur.texte, fontWeight: '650', fontSize: t.police.petite }}>Quêtes du jour</Text>
-            <Text style={{ color: t.couleur.attenue, fontSize: t.police.minuscule }}>{quetesFaites(quetes)} / 3</Text>
-          </View>
-          {quetes.map((q) => (
-            <View key={q.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
-              <Text style={{ fontSize: 15 }}>{q.fait ? '✅' : '⬜'}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: q.fait ? t.couleur.attenue : t.couleur.texte, fontSize: t.police.minuscule, textDecorationLine: q.fait ? 'line-through' : 'none' }}>{q.texte}</Text>
-                <View style={{ height: 5, borderRadius: 3, backgroundColor: t.couleur.trait, overflow: 'hidden', marginTop: 3 }}>
-                  <View style={{ width: `${Math.round(q.progres * 100)}%`, height: '100%', backgroundColor: t.couleur.succes }} />
-                </View>
-              </View>
-            </View>
-          ))}
-        </View>
-
-        {/* Défis de la semaine — 3 défis tirés chaque lundi, bonus d'XP */}
-        <Pressable
-          onPress={() => navigation.navigate('DefisSemaine')}
-          accessibilityRole="button"
-          accessibilityLabel={`Défis de la semaine, ${nombreReussis(defisSem)} sur ${defisSem.length} réussis`}
-          style={({ pressed }) => ({ marginTop: t.espace.m, padding: t.espace.m, backgroundColor: t.couleur.surface, borderRadius: t.rayon.m, opacity: pressed ? 0.8 : 1 })}
-        >
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={{ color: t.couleur.texte, fontWeight: '650', fontSize: t.police.petite }}>🎯 Défis de la semaine</Text>
-            <Text style={{ color: t.couleur.attenue, fontSize: t.police.minuscule }}>{nombreReussis(defisSem)} / {defisSem.length} ›</Text>
-          </View>
-          {defisSem.map((d) => (
-            <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
-              <Text style={{ fontSize: 15 }}>{d.fait ? '✅' : d.icone}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: d.fait ? t.couleur.attenue : t.couleur.texte, fontSize: t.police.minuscule, textDecorationLine: d.fait ? 'line-through' : 'none' }}>
-                  {d.fait ? d.texte : `${d.texte} (${d.valeur}/${d.cible})`}
-                </Text>
-                <View style={{ height: 5, borderRadius: 3, backgroundColor: t.couleur.trait, overflow: 'hidden', marginTop: 3 }}>
-                  <View style={{ width: `${Math.round(d.progres * 100)}%`, height: '100%', backgroundColor: t.couleur.accent }} />
-                </View>
-              </View>
-            </View>
-          ))}
-        </Pressable>
-
         {/* Révisions de vacances — séance à faire aujourd'hui (ou en retard) */}
         {vac && vac.aFaire && (
           <Pressable
@@ -270,26 +300,6 @@ export default function Accueil({ navigation }) {
               <Text style={{ color: t.couleur.texte, fontSize: t.police.normale, fontWeight: '700', marginTop: 2 }}>{libelleSeance(vac.aFaire)}</Text>
             </View>
             <Text style={{ color: t.couleur.succes, fontSize: 22 }}>›</Text>
-          </Pressable>
-        )}
-
-        {/* Bilan de la semaine — mis en avant le dimanche */}
-        {dimanche && profil.qcmTermines > 0 && (
-          <Pressable
-            onPress={() => navigation.navigate('RecapHebdo')}
-            accessibilityRole="button"
-            style={({ pressed }) => [{
-              marginTop: t.espace.m, padding: t.espace.m, borderRadius: t.rayon.m,
-              backgroundColor: t.couleur.surface, borderWidth: 1, borderColor: t.couleur.accent,
-              flexDirection: 'row', alignItems: 'center', opacity: pressed ? 0.7 : 1,
-            }]}
-          >
-            <Text style={{ fontSize: 22, marginRight: t.espace.m }}>📅</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: t.couleur.texte, fontWeight: '650', fontSize: t.police.normale }}>Ton bilan de la semaine</Text>
-              <Text style={{ color: t.couleur.attenue, fontSize: t.police.minuscule, marginTop: 2 }}>XP, jours actifs, progression — c'est dimanche !</Text>
-            </View>
-            <Text style={{ color: t.couleur.accent, fontSize: t.police.grande }}>›</Text>
           </Pressable>
         )}
 
@@ -362,7 +372,7 @@ export default function Accueil({ navigation }) {
           </>
         )}
 
-        <View style={{ marginTop: t.espace.xl }}>
+        <View style={{ marginTop: t.espace.m }}>
           <Carte
             t={t}
             titre={L('card.recherche.t')}
@@ -370,299 +380,160 @@ export default function Accueil({ navigation }) {
             couleur={t.couleur.accent}
             onPress={() => navigation.navigate('Recherche')}
           />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre={L('card.reviser.t')}
-            sousTitre={L('card.reviser.s')}
-            couleur={t.couleur.alerte}
-            onPress={() => navigation.navigate('Revision')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="⏱️ Révision express (2 min)"
-            sousTitre="Un max de questions en 2 minutes chrono — l'XP compte pour ta série"
-            couleur={t.couleur.succes}
-            onPress={() => navigation.navigate('Express')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="✍️ Dictées"
-            sousTitre="Écoute, écris, corrige : du CP à la 3e, et en anglais, espagnol, allemand, italien"
-            couleur={t.couleur.francais}
-            onPress={() => navigation.navigate('Dictees')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="🔎 Chasse aux fautes"
-            sousTitre={(() => {
-              const r = resumeOrtho(profil.orthographe, dateLocale(new Date()));
-              if (r.aRevoir > 0) return `${r.aRevoir} règle${r.aRevoir > 1 ? 's' : ''} à revoir aujourd’hui`;
-              if (r.maitrisees > 0) return `${r.maitrisees} règle${r.maitrisees > 1 ? 's' : ''} d’orthographe maîtrisée${r.maitrisees > 1 ? 's' : ''}`;
-              return 'Trouve les fautes dans la phrase : 3 niveaux, du CP à la Terminale';
-            })()}
-            couleur={t.couleur.francais}
-            onPress={() => navigation.navigate('Orthographe')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="⚡ Conjugaison éclair"
-            sousTitre={(() => {
-              const r = resumeConj(profil.conjugaison);
-              if (r.aRevoir > 0) return `${r.aRevoir} conjugaison${r.aRevoir > 1 ? 's' : ''} à revoir`;
-              if (r.maitrises > 0) return `${r.maitrises} temps maîtrisé${r.maitrises > 1 ? 's' : ''} · série de 10, chrono en option`;
-              return 'Conjugue vite et juste : 3 niveaux, du CE1 à la Terminale';
-            })()}
-            couleur={t.couleur.francais}
-            onPress={() => navigation.navigate('Conjugaison')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="🧮 Calcul mental"
-            sousTitre={resumeCalcul(profil.calculMental)}
-            couleur={t.couleur.maths}
-            onPress={() => navigation.navigate('CalculMental')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="🗣️ Vocabulaire"
-            sousTitre={(() => {
-              const r = resumeVoca(profil.vocabulaire, dateLocale(new Date()));
-              if (r.aRevoir > 0) return `${r.aRevoir} mot${r.aRevoir > 1 ? 's' : ''} à revoir aujourd’hui`;
-              if (r.maitrises > 0) return `${r.maitrises} mot${r.maitrises > 1 ? 's' : ''} maîtrisé${r.maitrises > 1 ? 's' : ''}`;
-              return 'Anglais, espagnol, allemand, italien : des mots par thème, 3 niveaux';
-            })()}
-            couleur={t.couleur.anglais}
-            onPress={() => navigation.navigate('Vocabulaire')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="📒 Mon carnet d’erreurs"
-            sousTitre={(() => {
-              const jour = dateLocale(new Date());
-              const r = resumeCarnet(Array.isArray(profil.carnet) ? profil.carnet : depuisAnciennesErreurs(profil.erreurs, jour), jour);
-              if (r.aujourdhui > 0) return `${r.aujourdhui} erreur${r.aujourdhui > 1 ? 's' : ''} à revoir aujourd’hui`;
-              if (r.total > 0) return `Rien à revoir aujourd’hui · ${r.total} en attente`;
-              return 'Les questions et exercices ratés reviennent ici au bon moment';
-            })()}
-            couleur={t.couleur.erreur}
-            onPress={() => navigation.navigate('ModeErreurs')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="🗓️ Planning d'étude"
-            sousTitre={
-              (profil.planning || []).length > 0
-                ? `${profil.planning.length} créneau${profil.planning.length > 1 ? 'x' : ''} · rappels programmés`
-                : 'Programme tes créneaux et reçois un rappel à l’heure'
-            }
-            couleur={t.couleur.physique}
-            onPress={() => navigation.navigate('Planning')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="🧠 Révision intelligente"
-            sousTitre="Répétition espacée : les cartes reviennent au bon moment"
-            couleur={t.couleur.succes}
-            onPress={() => navigation.navigate('RevisionSRS')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="⚔️ Duel à deux"
-            sousTitre="Défi sur un même téléphone : qui aura le meilleur score ?"
-            couleur={t.couleur.alerte}
-            onPress={() => navigation.navigate('Duel')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="🏆 Ligue hebdo"
-            sousTitre="Grimpe du Bronze au Diamant en gagnant des XP chaque semaine"
-            couleur={t.couleur.alerte}
-            onPress={() => navigation.navigate('Ligue')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="📝 Je révise mon contrôle"
-            sousTitre="Choisis tes chapitres et la date : un programme jour par jour"
-            couleur={t.couleur.accent}
-            onPress={() => navigation.navigate('Controle')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="🏖️ Révisions de vacances"
-            sousTitre={vac
-              ? (vac.termine ? `Programme terminé : ${vac.faites}/${vac.total} séances` : `${vac.faites}/${vac.total} séances faites · environ 20 min par jour`)
-              : 'Revois l’année passée : un programme de 20 min par jour, de 2 à 6 semaines'}
-            couleur={t.couleur.succes}
-            onPress={() => navigation.navigate('Vacances')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="🏆 Classement entre amis"
-            sousTitre="Qui a gagné le plus d'XP cette semaine ?"
-            couleur={t.couleur.alerte}
-            onPress={() => navigation.navigate('Classement')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="👨‍👩‍👧 Espace parent"
-            sousTitre="Un parent peut suivre ta progression avec un code"
-            couleur={t.couleur.accent}
-            onPress={() => navigation.navigate('EspaceParent')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="🧑‍🏫 Mes classes · Espace enseignant"
-            sousTitre={resumeDevoirs}
-            couleur={t.couleur.physique}
-            onPress={() => navigation.navigate('MesClasses')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="👥 Amis et défis"
-            sousTitre="Ajoute tes amis, défie-les sur un chapitre et compare vos scores"
-            couleur={t.couleur.accent}
-            onPress={() => navigation.navigate('Defis')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="📲 Défi à distance"
-            sousTitre="Envoie un QR/code à un ami : mêmes questions, comparez vos scores"
-            couleur={t.couleur.physique}
-            onPress={() => navigation.navigate('Defi')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="📨 Inviter un ami"
-            sousTitre="Envoie-lui le lien de Kamal Campus par WhatsApp, SMS ou message"
-            couleur={t.couleur.succes}
-            onPress={() => navigation.navigate('InviterAmi')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre={L('card.favoris.t')}
-            sousTitre={L('card.favoris.s')}
-            couleur={t.couleur.accent}
-            onPress={() => navigation.navigate('Favoris')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre={L('card.resolveur.t')}
-            sousTitre={L('card.resolveur.s')}
-            couleur={t.couleur.succes}
-            onPress={() => navigation.navigate('Resolveur')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre={L('card.enigmes.t')}
-            sousTitre={L('card.enigmes.s')}
-            couleur={t.couleur.physique}
-            onPress={() => navigation.navigate('Enigmes')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre={L('card.formulaires.t')}
-            sousTitre={L('card.formulaires.s')}
-            couleur={t.couleur.accent}
-            onPress={() => navigation.navigate('Formulaires')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre={L('card.bacblanc.t')}
-            sousTitre={L('card.bacblanc.s')}
-            couleur={t.couleur.accent}
-            onPress={() => navigation.navigate('BacBlanc')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="📝 Mode examen"
-            sousTitre="Passe un bac blanc en conditions réelles : chrono, sans correction, note à la fin"
-            couleur={t.couleur.erreur}
-            onPress={() => navigation.navigate('ModeExamen')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="🎓 Examen sur mesure"
-            sousTitre="Brevet ou bac blanc sur tes chapitres : QCM et exercices, noté sur 20"
-            couleur={t.couleur.accent}
-            onPress={() => navigation.navigate('ExamenSurMesure')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="🧭 Test de positionnement"
-            sousTitre="15 questions sur toute l’année pour savoir par quels chapitres commencer"
-            couleur={t.couleur.succes}
-            onPress={() => navigation.navigate('Positionnement')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre={L('card.sujets.t')}
-            sousTitre={L('card.sujets.s')}
-            couleur={t.couleur.physique}
-            onPress={() => navigation.navigate('Sujets')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre="📎 Annales officielles"
-            sousTitre="Liens vers les vrais sujets (éduscol, APMEP…)"
-            detail="Sources gratuites, à télécharger"
-            couleur={t.couleur.accent}
-            onPress={() => navigation.navigate('Annales')}
-          />
-          <View style={{ height: t.espace.m }} />
-          <Carte
-            t={t}
-            titre={L('card.outils.t')}
-            sousTitre={L('card.outils.s')}
-            couleur={t.couleur.succes}
-            onPress={() => navigation.navigate('Outils')}
-          />
         </View>
 
-        <Text
-          onPress={() => navigation.navigate('APropos')}
+        {/* Ma progression — niveau et XP, accès direct au profil */}
+        <Pressable
+          onPress={() => navigation.navigate('Profil')}
           accessibilityRole="button"
-          style={{
-            color: t.couleur.attenue,
-            fontSize: t.police.petite,
-            textAlign: 'center',
-            marginTop: t.espace.l,
-            paddingVertical: 14,
-            textDecorationLine: 'underline',
-          }}
+          accessibilityLabel={`Ma progression, niveau ${prog.niveau}, ${prog.titre}`}
+          style={({ pressed }) => [
+            st.progression,
+            {
+              backgroundColor: t.couleur.surface,
+              borderColor: t.couleur.trait,
+              borderRadius: t.rayon.m,
+              marginTop: t.espace.l,
+              opacity: pressed ? 0.7 : 1,
+            },
+          ]}
         >
-          {L('home.apropos')}
-        </Text>
+          <View
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              backgroundColor: t.couleur.accent,
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginRight: t.espace.m,
+            }}
+          >
+            <Text style={{ fontSize: 22 }}>{masc.emoji}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.couleur.texte, fontSize: t.police.normale, fontWeight: '650' }}>
+              Niveau {prog.niveau} · {masc.nom}
+            </Text>
+            <View style={[st.piste, { backgroundColor: t.couleur.trait, marginTop: 6 }]}>
+              <View
+                style={{
+                  width: `${Math.round(prog.progression * 100)}%`,
+                  height: '100%',
+                  backgroundColor: t.couleur.accent,
+                  borderRadius: 3,
+                }}
+              />
+            </View>
+            <Text style={{ color: t.couleur.attenue, fontSize: t.police.minuscule, marginTop: 4 }}>
+              {L('home.xp', { xp: profil.xp, r: prog.xpRestant, niv: prog.niveau + 1 })}
+            </Text>
+          </View>
+          {serie > 0 && (
+            <View style={{ alignItems: 'center', marginLeft: t.espace.s }}>
+              <Text style={{ fontSize: 18 }}>🔥</Text>
+              <Text style={{ color: t.couleur.texte, fontSize: t.police.petite, fontWeight: '800' }}>{serie}</Text>
+            </View>
+          )}
+          <Text style={{ color: t.couleur.attenue, fontSize: t.police.grande, marginLeft: t.espace.s }}>›</Text>
+        </Pressable>
+
+        {/* Défis de la semaine — 3 défis tirés chaque lundi, bonus d'XP */}
+        <Pressable
+          onPress={() => navigation.navigate('DefisSemaine')}
+          accessibilityRole="button"
+          accessibilityLabel={`Défis de la semaine, ${nombreReussis(defisSem)} sur ${defisSem.length} réussis`}
+          style={({ pressed }) => ({ marginTop: t.espace.m, padding: t.espace.m, backgroundColor: t.couleur.surface, borderRadius: t.rayon.m, opacity: pressed ? 0.8 : 1 })}
+        >
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ color: t.couleur.texte, fontWeight: '650', fontSize: t.police.petite }}>🎯 Défis de la semaine</Text>
+            <Text style={{ color: t.couleur.attenue, fontSize: t.police.minuscule }}>{nombreReussis(defisSem)} / {defisSem.length} ›</Text>
+          </View>
+          {defisSem.map((d) => (
+            <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
+              <Text style={{ fontSize: 15 }}>{d.fait ? '✅' : d.icone}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: d.fait ? t.couleur.attenue : t.couleur.texte, fontSize: t.police.minuscule, textDecorationLine: d.fait ? 'line-through' : 'none' }}>
+                  {d.fait ? d.texte : `${d.texte} (${d.valeur}/${d.cible})`}
+                </Text>
+                <View style={{ height: 5, borderRadius: 3, backgroundColor: t.couleur.trait, overflow: 'hidden', marginTop: 3 }}>
+                  <View style={{ width: `${Math.round(d.progres * 100)}%`, height: '100%', backgroundColor: t.couleur.accent }} />
+                </View>
+              </View>
+            </View>
+          ))}
+        </Pressable>
+
+        {/* Quêtes du jour — objectifs légers, se réinitialisent chaque jour */}
+        <View style={{ marginTop: t.espace.m, padding: t.espace.m, backgroundColor: t.couleur.surface, borderRadius: t.rayon.m }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Text style={{ color: t.couleur.texte, fontWeight: '650', fontSize: t.police.petite }}>Quêtes du jour</Text>
+            <Text style={{ color: t.couleur.attenue, fontSize: t.police.minuscule }}>{quetesFaites(quetes)} / 3</Text>
+          </View>
+          {quetes.map((q) => (
+            <View key={q.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
+              <Text style={{ fontSize: 15 }}>{q.fait ? '✅' : '⬜'}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: q.fait ? t.couleur.attenue : t.couleur.texte, fontSize: t.police.minuscule, textDecorationLine: q.fait ? 'line-through' : 'none' }}>{q.texte}</Text>
+                <View style={{ height: 5, borderRadius: 3, backgroundColor: t.couleur.trait, overflow: 'hidden', marginTop: 3 }}>
+                  <View style={{ width: `${Math.round(q.progres * 100)}%`, height: '100%', backgroundColor: t.couleur.succes }} />
+                </View>
+              </View>
+            </View>
+          ))}
+        </View>
+
+        {/* Bilan de la semaine — mis en avant le dimanche */}
+        {dimanche && profil.qcmTermines > 0 && (
+          <Pressable
+            onPress={() => navigation.navigate('RecapHebdo')}
+            accessibilityRole="button"
+            style={({ pressed }) => [{
+              marginTop: t.espace.m, padding: t.espace.m, borderRadius: t.rayon.m,
+              backgroundColor: t.couleur.surface, borderWidth: 1, borderColor: t.couleur.accent,
+              flexDirection: 'row', alignItems: 'center', opacity: pressed ? 0.7 : 1,
+            }]}
+          >
+            <Text style={{ fontSize: 22, marginRight: t.espace.m }}>📅</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: t.couleur.texte, fontWeight: '650', fontSize: t.police.normale }}>Ton bilan de la semaine</Text>
+              <Text style={{ color: t.couleur.attenue, fontSize: t.police.minuscule, marginTop: 2 }}>XP, jours actifs, progression — c'est dimanche !</Text>
+            </View>
+            <Text style={{ color: t.couleur.accent, fontSize: t.police.grande }}>›</Text>
+          </Pressable>
+        )}
+        </>
+        )}
       </ScrollView>
+
+      {/* Barre d'onglets : 4 rubriques, toujours au même endroit. */}
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: t.couleur.trait, backgroundColor: t.couleur.surface }}>
+        {ONGLETS.map((o) => {
+          const actif = o.id === onglet;
+          return (
+            <Pressable
+              key={o.id}
+              testID={`onglet-${o.id}`}
+              onPress={() => setOnglet(o.id)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: actif }}
+              accessibilityLabel={o.pastille > 0 ? `${o.nom}, ${o.pastille} demande${o.pastille > 1 ? 's' : ''} d’ami` : o.nom}
+              style={({ pressed }) => ({ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, minHeight: 56, opacity: pressed ? 0.7 : 1 })}
+            >
+              <View>
+                <Text aria-hidden style={{ fontSize: 22, textAlign: 'center', opacity: actif ? 1 : 0.6 }}>{o.icone}</Text>
+                {o.pastille > 0 && (
+                  <View style={{ position: 'absolute', top: -2, right: -10, backgroundColor: t.couleur.erreur, borderRadius: 999, minWidth: 16, height: 16, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>{o.pastille}</Text>
+                  </View>
+                )}
+              </View>
+              <Text numberOfLines={1} style={{ fontSize: t.police.minuscule, marginTop: 2, color: actif ? t.couleur.accent : t.couleur.attenue, fontWeight: actif ? '800' : '600' }}>{o.nom}</Text>
+              {actif && <View style={{ position: 'absolute', top: 0, left: '20%', right: '20%', height: 3, borderRadius: 2, backgroundColor: t.couleur.accent }} />}
+            </Pressable>
+          );
+        })}
+      </View>
     </SafeAreaView>
   );
 }
