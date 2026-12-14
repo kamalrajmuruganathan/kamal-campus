@@ -523,7 +523,7 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   « Bloquer » (règle Apple 1.2) — choix de Kamal attendu.
 - Contrôles : `npm test` 1 352 OK ; e2e 77 OK ; balayage complet (959 chapitres + tous les écrans) : 0 erreur ; CI et déploiement Pages verts.
 
-## 34. Accueil simplifié (14/12/2026) — sur `upgrade-sdk57`, non publié
+## 34. Accueil simplifié (14/12/2026) — PUBLIÉ le 14/12/2026 (PR #24, main `543ce09`)
 - `src/ecrans/Accueil.js` : barre de 4 onglets en bas (🏠 Accueil, 🎯 S’entraîner, 📝 Examens, 👥 Ensemble ; état local `onglet`,
   gardé au retour d'un écran ; pastille des demandes d'ami sur « Ensemble »). Accueil : prochaine action, contrôle, vacances,
   matières de la classe, Rechercher, progression, défis de la semaine, quêtes. Les autres onglets : cartes rangées par rubrique
