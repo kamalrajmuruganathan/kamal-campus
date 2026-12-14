@@ -534,3 +534,10 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
 ## 35. Limites infinies (14/12/2026) — PUBLIÉ le 14/12/2026 (PR #25, main `0fe1fd1`)
 - Autocorrection : « -infinie », « +infinie », « -infine » (faute de frappe), « moins infini », « -inf » acceptés pour ±∞
   (`lib/autocorrection/index.js` et `lib/expressions/autres.js`). Le signe reste exigé.
+
+## 36. Nom de domaine (14/12/2026) — décision de Kamal : plus tard
+- Choix : **kamalcampus.fr chez OVHcloud** (vu au panier : 3 ans = 18,70 € TTC, 1re année offerte, puis 7,79 € HT/an ;
+  DNSSEC et e-mail Zimbra Starter inclus ; AUCUN hébergement à prendre, le site reste sur GitHub Pages).
+- Kamal achètera quand le site sera « vraiment propre ». Ensuite : DNS OVH (A/AAAA GitHub Pages + CNAME www),
+  Settings → Pages → Custom domain, adapter l'appli (baseUrl `/kamal-campus/app`, sitemap, liens, Supabase Redirect URLs).
+  Rappel : un élève sans compte perd sa progression locale et ses téléchargements hors connexion au changement d'adresse.
