@@ -41,3 +41,8 @@ test('site de redirection : pages, 404 et service worker d\'adieu', () => {
   assert.ok(pageRedirection(NOUVELLE, `${NOUVELLE}app/`).includes('url=https://kamal-campus.pages.dev/app/'));
   assert.throws(() => creerSiteRedirection(d, 'http://sans-https.fr'), /https/);
 });
+
+test('adapterTexte : images rangées dans node_modules (ignoré par Cloudflare) → dossier nm', () => {
+  const js = 'uri:"/app/assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon.35ba.png"';
+  assert.equal(adapterTexte(js, NOUVELLE), 'uri:"/app/assets/nm/@react-navigation/elements/lib/module/assets/back-icon.35ba.png"');
+});

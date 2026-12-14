@@ -553,3 +553,9 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   `outils/site-redirection.mjs` (chaque page → même chemin à la nouvelle adresse ; `app/sw.js` d'adieu qui vide le cache et se
   désinstalle). À régler seulement quand Cloudflare marche ET que Supabase autorise la nouvelle adresse (Authentication →
   URL Configuration : Site URL + Redirect URLs). Tests : `app/lib/adresse-site.test.js`.
+- **Publié le 14/12/2026** (PR #26, main `6e1cd24`) : GitHub Pages toujours vert avec `assembler-site.sh` ; la publication
+  Cloudflare est sautée tant que Kamal n'a pas créé les 2 secrets. Ensuite : lancer « Publier sur Cloudflare Pages » (Run workflow).
+- **14/12/2026 : secrets créés par Kamal, 1re publication Cloudflare réussie** → https://kamal-campus.pages.dev/ (appli : …/app/),
+  vérifiée par le workflow (appli + données). Compte Cloudflare de Kamal (le même que « thaayam » : ne pas toucher au jeton
+  « thaayam build token »). Hôte pages.dev non joignable depuis la session Claude (proxy). Reste : Supabase URL Configuration
+  (Kamal), puis variable `KC_REDIRECTION=https://kamal-campus.pages.dev/` et relancer pages.yml.
