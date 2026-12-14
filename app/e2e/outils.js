@@ -148,7 +148,22 @@ export const visible = (locator) => locator.filter({ visible: true });
 /** Texte visible à l'écran (premier trouvé). */
 export const texte = (page, t, options = { exact: true }) => visible(page.getByText(t, options)).first();
 
-/** Touche un élément par son texte visible. */
+/** Onglets du bas de l'accueil (les cartes y sont rangées par rubrique). */
+const ONGLETS_ACCUEIL = ['Accueil', 'S’entraîner', 'Examens', 'Ensemble'];
+
+/**
+ * Touche un élément par son texte visible. Si le texte n'est pas à l'écran et que l'accueil est affiché,
+ * cherche la carte dans les autres onglets du bas (Accueil, S’entraîner, Examens, Ensemble).
+ */
 export async function toucher(page, t, options = { exact: true }) {
-  await texte(page, t, options).click();
+  const cible = texte(page, t, options);
+  if (!(await cible.isVisible().catch(() => false))) {
+    for (const nom of ONGLETS_ACCUEIL) {
+      const onglet = visible(page.getByRole('tab', { name: new RegExp(`^${nom}`) })).first();
+      if (!(await onglet.isVisible().catch(() => false))) break;
+      await onglet.click();
+      if (await cible.waitFor({ state: 'visible', timeout: 1500 }).then(() => true, () => false)) break;
+    }
+  }
+  await cible.click();
 }
