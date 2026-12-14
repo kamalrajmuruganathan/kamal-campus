@@ -622,7 +622,7 @@ function lireNombresTous(texte, forme = false) {
       const f = lireFormule(x);
       if (f) return { kind: 'formule', f };
       // Limite infinie : « +∞ », « -∞ », « +inf », « moins l'infini » (le signe est exigé).
-      const inf = x.replace(/^\p{L}[\p{L}0-9'_()]{0,8}\s*=\s*/u, '').match(/^(\+|-|plus|moins)\s*(?:l'\s*)?(?:∞|inf|infini|oo)$/i);
+      const inf = x.replace(/^\p{L}[\p{L}0-9'_()]{0,8}\s*=\s*/u, '').match(/^(\+|-|plus|moins)\s*(?:l'\s*)?(?:∞|oo|inf(?:in(?:i|ie|e|y|ity)?)?)$/i);
       if (inf) return { kind: 'infini', signe: /^(?:\+|plus)$/i.test(inf[1]) ? '+' : '-' };
       const n = lireNombre(x);
       if (n) return n.motsUnite < 2 ? { kind: 'nombre', ...n } : null;

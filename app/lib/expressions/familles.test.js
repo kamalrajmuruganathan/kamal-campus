@@ -86,7 +86,7 @@ test('un seul signe à écrire : « < » (ou la comparaison complète)', () => {
 test('limite infinie : le signe est exigé', () => {
   verifier({ enonce: 'Déterminer $\\displaystyle\\lim_{x\\to+\\infty}(x-\\ln x)$.', reponse: '$+\\infty$.' },
     ['+∞', '+inf', "plus l'infini", 'lim = +∞', '+ ∞', '+infini'], ['∞', '-∞', 'infini', '0', '+1']);
-  verifier({ enonce: 'Déterminer la limite.', reponse: '$-\\infty$' }, ['-∞', '−∞', "moins l'infini", '-inf'], ['+∞', '∞']);
+  verifier({ enonce: 'Déterminer la limite.', reponse: '$-\\infty$' }, ['-∞', '−∞', "moins l'infini", '-inf', '-infinie', '−infine', 'moins infini'], ['+∞', '∞']);
 });
 
 test('égalité de calcul : « 3 × 5 = 15 » (ordre libre pour + et ×)', () => {
