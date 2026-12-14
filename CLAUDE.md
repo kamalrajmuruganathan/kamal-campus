@@ -541,3 +541,15 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
 - Kamal achètera quand le site sera « vraiment propre ». Ensuite : DNS OVH (A/AAAA GitHub Pages + CNAME www),
   Settings → Pages → Custom domain, adapter l'appli (baseUrl `/kamal-campus/app`, sitemap, liens, Supabase Redirect URLs).
   Rappel : un élève sans compte perd sa progression locale et ses téléchargements hors connexion au changement d'adresse.
+
+## 37. Passage sur Cloudflare Pages (14/12/2026)
+- `.github/workflows/cloudflare.yml` : à chaque push sur `main`, construit l'appli avec `KC_BASE_URL=/app` (`app/app.config.js`),
+  assemble le site (`scripts/assembler-site.sh`, aussi utilisé par pages.yml), remplace l'adresse github.io partout
+  (`outils/adapter-adresse.mjs` : liens, sitemap, QR de l'affiche, bundle), publie avec wrangler sur le projet `kamal-campus`
+  (créé par l'API s'il n'existe pas ; adresse lue dans `result.subdomain`) puis vérifie `…/app/`. Sauté sans les secrets
+  `CLOUDFLARE_API_TOKEN` (permission Account → Cloudflare Pages → Edit) et `CLOUDFLARE_ACCOUNT_ID`, à créer par Kamal.
+  Variable `KC_ADRESSE` (ex. `https://kamalcampus.fr/`) quand le domaine sera branché sur le projet Cloudflare.
+- Redirection de l'ancienne adresse : variable du dépôt `KC_REDIRECTION` = nouvelle adresse → pages.yml publie seulement
+  `outils/site-redirection.mjs` (chaque page → même chemin à la nouvelle adresse ; `app/sw.js` d'adieu qui vide le cache et se
+  désinstalle). À régler seulement quand Cloudflare marche ET que Supabase autorise la nouvelle adresse (Authentication →
+  URL Configuration : Site URL + Redirect URLs). Tests : `app/lib/adresse-site.test.js`.
