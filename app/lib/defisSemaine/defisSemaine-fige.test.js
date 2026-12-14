@@ -4,7 +4,7 @@ import { idsDefisDeLaSemaine } from './index.js';
 
 /**
  * Tirages figés : calculés AVANT l'ajout des défis « chasse aux fautes » (11/12/2026).
- * Les semaines passées (jusqu'au dimanche 13/12/2026 inclus) ne doivent jamais changer :
+ * Les semaines passées (jusqu'au dimanche 20/12/2026 inclus : publication le lundi 14/12) ne doivent jamais changer :
  * les élèves auraient vu leurs défis (et leur avancement) changer en cours de semaine.
  */
 const FIGES = [
@@ -109,16 +109,17 @@ const FIGES = [
   '2026-11-23 xp,carnet,exos',
   '2026-11-30 sansFaute,jours,enigmes',
   '2026-12-07 qcm,dictees,enigmes',
+  '2026-12-14 xp,enigmes,qcm',
 ];
 
 const ajouter = (j, n) => { const d = new Date(`${j}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
-test(`tirages inchangés sur ${FIGES.length} semaines (2025 → dimanche 13/12/2026)`, () => {
+test(`tirages inchangés sur ${FIGES.length} semaines (2025 → dimanche 20/12/2026)`, () => {
   assert.ok(FIGES.length >= 60);
   for (const ligne of FIGES) {
     const [lundi, ids] = ligne.split(' ');
     for (let k = 0; k < 7; k += 1) assert.deepEqual(idsDefisDeLaSemaine(ajouter(lundi, k)), ids.split(','), `${ajouter(lundi, k)}`);
   }
-  assert.equal(FIGES.at(-1).split(' ')[0], '2026-12-07');
-  assert.equal(ajouter('2026-12-07', 6), '2026-12-13');
+  assert.equal(FIGES.at(-1).split(' ')[0], '2026-12-14');
+  assert.equal(ajouter('2026-12-14', 6), '2026-12-20');
 });

@@ -166,10 +166,10 @@ test('jours restants avant lundi', () => {
   assert.equal(joursRestants('2026-10-25'), 1);
 });
 
-test('chasse aux fautes : défis à partir du lundi 14/12/2026, textes, cibles et avancement', () => {
+test('chasse aux fautes : défis à partir du lundi 21/12/2026, textes, cibles et avancement', () => {
   const ortho = CATALOGUE.filter((d) => d.famille === 'orthographe');
   assert.deepEqual(ortho.map((d) => d.id), ['orthoJustes', 'orthoParfaite']);
-  ortho.forEach((d) => assert.equal(d.depuis, '2026-12-14'));
+  ortho.forEach((d) => assert.equal(d.depuis, '2026-12-21'));
   const j = CATALOGUE.find((d) => d.id === 'orthoJustes');
   const p = CATALOGUE.find((d) => d.id === 'orthoParfaite');
   assert.equal(j.texte(1), 'Réponds juste à une phrase de la chasse aux fautes');
@@ -178,8 +178,8 @@ test('chasse aux fautes : défis à partir du lundi 14/12/2026, textes, cibles e
   assert.equal(p.texte(2), 'Termine 2 séries de la chasse aux fautes sans erreur');
   assert.deepEqual([j.cible.primaire, j.cible.secondaire, p.cible.primaire, p.cible.secondaire], [15, 25, 1, 2]);
 
-  // Une semaine (après le 14/12) où un défi d'orthographe est tiré : l'avancement suit les compteurs.
-  let lundi = '2026-12-14';
+  // Une semaine (après le 21/12) où un défi d'orthographe est tiré : l'avancement suit les compteurs.
+  let lundi = '2026-12-21';
   let vu = 0;
   for (let s = 0; s < 60; s += 1) {
     for (const id of ['orthoJustes', 'orthoParfaite']) {
@@ -200,8 +200,8 @@ test('chasse aux fautes : défis à partir du lundi 14/12/2026, textes, cibles e
     lundi = new Date(Date.parse(`${lundi}T00:00:00Z`) + 7 * 86400000).toISOString().slice(0, 10);
   }
   assert.ok(vu >= 5, `défis d'orthographe trop rares sur 60 semaines (${vu})`);
-  // Semaine en cours (jusqu'au dimanche 13/12/2026) : jamais tirés.
-  for (const jour of ['2026-12-07', '2026-12-11', '2026-12-13']) {
+  // Jusqu'au dimanche 20/12/2026 : jamais tirés.
+  for (const jour of ['2026-12-07', '2026-12-13', '2026-12-14', '2026-12-20']) {
     assert.ok(!idsDefisDeLaSemaine(jour).some((id) => id.startsWith('ortho')), jour);
   }
 });

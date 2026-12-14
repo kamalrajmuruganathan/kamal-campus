@@ -492,9 +492,9 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   « J'espère que tu ailles mieux » compté faux ; 6 paires de paronymes en plus de la liste ; « connection » compté faux.
 - **Défis de la semaine « chasse aux fautes » (11/12/2026, non publié)** : famille `orthographe` dans `lib/defisSemaine` :
   `orthoJustes` (« Réponds juste à 15/25 phrases… », compteur noté par `noterOrthographe`) et `orthoParfaite` (« Termine 1/2 série(s)…
-  sans erreur », noté par `terminerSerieOrthographe`). Champ `depuis: '2026-12-14'` : un défi daté n'entre dans le tirage qu'à partir
+  sans erreur », noté par `terminerSerieOrthographe`). Champ `depuis: '2026-12-21'` (publié le lundi 14/12 → reporté d'une semaine) : un défi daté n'entre dans le tirage qu'à partir
   de ce lundi. **Règle : tout nouveau défi s'ajoute en FIN de catalogue avec un `depuis` futur** (sinon les défis de la semaine en
-  cours changent pour tout le monde) ; `defisSemaine-fige.test.js` fige 101 semaines (2025 → 13/12/2026).
+  cours changent pour tout le monde) ; `defisSemaine-fige.test.js` fige les semaines de 2025 au 20/12/2026.
   Bug corrigé au passage : après plusieurs bonnes réponses, une règle maîtrisée en cours de série faisait choisir une règle non
   chargée → « Phrase suivante » ne faisait plus rien (`choisirPhrase` finit maintenant la série avec les règles chargées).
 

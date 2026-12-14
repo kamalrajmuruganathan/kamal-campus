@@ -57,10 +57,10 @@ export const CATALOGUE = [
     texte: (c) => `Gagne ${n(c)}XP` },
   { id: 'enigmes', famille: 'enigmes', icone: '🧩', cible: { primaire: 2, secondaire: 3 }, bonus: 30,
     texte: (c) => `Résous ${n(c)}énigmes` },
-  // Chasse aux fautes (à partir du lundi 14/12/2026).
-  { id: 'orthoJustes', famille: 'orthographe', icone: '🔎', cible: { primaire: 15, secondaire: 25 }, bonus: 30, depuis: '2026-12-14',
+  // Chasse aux fautes (à partir du lundi 21/12/2026 : publication le 14/12, semaine en cours inchangée).
+  { id: 'orthoJustes', famille: 'orthographe', icone: '🔎', cible: { primaire: 15, secondaire: 25 }, bonus: 30, depuis: '2026-12-21',
     texte: (c) => (c === 1 ? 'Réponds juste à une phrase de la chasse aux fautes' : `Réponds juste à ${n(c)}phrases de la chasse aux fautes`) },
-  { id: 'orthoParfaite', famille: 'orthographe', icone: '🏆', cible: { primaire: 1, secondaire: 2 }, bonus: 40, depuis: '2026-12-14',
+  { id: 'orthoParfaite', famille: 'orthographe', icone: '🏆', cible: { primaire: 1, secondaire: 2 }, bonus: 40, depuis: '2026-12-21',
     texte: (c) => (c === 1 ? 'Termine une série de la chasse aux fautes sans erreur' : `Termine ${n(c)}séries de la chasse aux fautes sans erreur`) },
 ];
 

@@ -1,5 +1,5 @@
 /**
- * Défis de la semaine « chasse aux fautes » (à partir du lundi 14/12/2026) : une série de 10 phrases
+ * Défis de la semaine « chasse aux fautes » (à partir du lundi 21/12/2026) : une série de 10 phrases
  * toutes justes fait avancer le défi tiré cette semaine-là (compteurs du profil et écran des défis).
  */
 import { readFileSync, readdirSync } from 'node:fs';
@@ -46,12 +46,12 @@ async function ouvrirDefis(page) {
   await toucher(page, '🎯 Défis de la semaine');
 }
 
-test.describe('semaine du 14/12/2026', () => {
-  test.use({ horloge: new Date('2026-12-16T10:00:00+01:00') });
+test.describe('semaine du 22/02/2027', () => {
+  test.use({ horloge: new Date('2027-02-24T10:00:00+01:00') });
   test('défi « Réponds juste à 25 phrases » : 10/25 après une série parfaite', async ({ page }) => {
-    expect(idsDefisDeLaSemaine('2026-12-16')).toContain('orthoJustes');
+    expect(idsDefisDeLaSemaine('2027-02-24')).toContain('orthoJustes');
     const profil = await serieParfaite(page);
-    expect(profil.semaine.debut).toBe('2026-12-14');
+    expect(profil.semaine.debut).toBe('2027-02-22');
     expect(profil.semaine.compteurs).toMatchObject({ orthoJustes: 10, orthographe: 1, orthoParfaite: 1 });
     await ouvrirDefis(page);
     await expect(visible(page.getByText(/^Réponds juste à 25\s+phrases de la chasse aux fautes$/)).first()).toBeVisible();
