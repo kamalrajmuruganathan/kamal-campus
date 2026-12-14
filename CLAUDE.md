@@ -530,3 +530,7 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   (`RUBRIQUES`), `cacher: true` pour les cartes sans intérêt dans la classe (primaire : Outils, Bac blanc, Mode examen, Sujets,
   Annales ; CP : Conjugaison). « Ma progression » et « À propos » dans Ensemble. Rien n'a été supprimé.
 - Tests d'écran : `toucher()` (e2e/outils.js) cherche la carte dans les onglets si elle n'est pas à l'écran. e2e 78 OK (×2), balayage des écrans 0 erreur.
+
+## 35. Limites infinies (14/12/2026) — PUBLIÉ le 14/12/2026 (PR #25, main `0fe1fd1`)
+- Autocorrection : « -infinie », « +infinie », « -infine » (faute de frappe), « moins infini », « -inf » acceptés pour ±∞
+  (`lib/autocorrection/index.js` et `lib/expressions/autres.js`). Le signe reste exigé.
