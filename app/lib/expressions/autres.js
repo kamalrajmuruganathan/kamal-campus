@@ -53,7 +53,7 @@ function separer(s) {
 const INF = Infinity;
 
 function borne(t, latex) {
-  const s = t.trim().replace(/\\infty|∞|\binf(?:ini)?\b/gi, 'INF').replace(/\s+/g, '');
+  const s = t.trim().replace(/\\infty|∞|\binf(?:inie?)?\b/gi, 'INF').replace(/\s+/g, '');
   if (/^\+?INF$/.test(s)) return INF;
   if (/^[-−]INF$/.test(s)) return -INF;
   if (s.includes('INF')) return null;
@@ -409,7 +409,7 @@ export function comparerAutre(saisie, a) {
   if (!a || !String(saisie || '').trim()) return false;
   if (a.kind === 'infini') {
     const t = plat(saisie).replace(/[.]$/, '').replace(/^.*=\s*/, '').replace(/[−–]/g, '-').replace(/\s+/g, ' ').trim();
-    const m = t.match(/^(\+|-|plus|moins)\s*(?:l'\s*)?(?:∞|inf|infini|oo)$/);
+    const m = t.match(/^(\+|-|plus|moins)\s*(?:l'\s*)?(?:∞|oo|inf(?:in(?:i|ie|e|y|ity)?)?)$/);
     return !!m && (m[1] === '+' || m[1] === 'plus' ? '+' : '-') === a.signe;
   }
   if (a.kind === 'symbole') {
