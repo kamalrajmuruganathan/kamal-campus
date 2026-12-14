@@ -578,3 +578,5 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   en ligne et y jouent toute la suite après chaque publication.
 - Piège local : `npm run preparer` n'efface pas les vieux fichiers de `app/public/donnees/` (un `orthographe.json`
   du 09/12 traînait) ; le CI part d'un dossier propre.
+- 14/12 : grand balayage sur la version Cloudflare (`E2E_CIBLE=cloudflare E2E_BALAYAGE=1`) : 190/190 (959 chapitres + tous les écrans), 0 erreur.
+  Suite e2e : 82/82 sur les sites en ligne GitHub Pages ET Cloudflare (run e2e.yml 49318376345), 4 933 fichiers identiques.
