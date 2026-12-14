@@ -530,3 +530,26 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   (`RUBRIQUES`), `cacher: true` pour les cartes sans intérêt dans la classe (primaire : Outils, Bac blanc, Mode examen, Sujets,
   Annales ; CP : Conjugaison). « Ma progression » et « À propos » dans Ensemble. Rien n'a été supprimé.
 - Tests d'écran : `toucher()` (e2e/outils.js) cherche la carte dans les onglets si elle n'est pas à l'écran. e2e 78 OK (×2), balayage des écrans 0 erreur.
+
+## 35. Limites infinies (14/12/2026) — PUBLIÉ le 14/12/2026 (PR #25, main `0fe1fd1`)
+- Autocorrection : « -infinie », « +infinie », « -infine » (faute de frappe), « moins infini », « -inf » acceptés pour ±∞
+  (`lib/autocorrection/index.js` et `lib/expressions/autres.js`). Le signe reste exigé.
+
+## 36. Nom de domaine (14/12/2026) — décision de Kamal : plus tard
+- Choix : **kamalcampus.fr chez OVHcloud** (vu au panier : 3 ans = 18,70 € TTC, 1re année offerte, puis 7,79 € HT/an ;
+  DNSSEC et e-mail Zimbra Starter inclus ; AUCUN hébergement à prendre, le site reste sur GitHub Pages).
+- Kamal achètera quand le site sera « vraiment propre ». Ensuite : DNS OVH (A/AAAA GitHub Pages + CNAME www),
+  Settings → Pages → Custom domain, adapter l'appli (baseUrl `/kamal-campus/app`, sitemap, liens, Supabase Redirect URLs).
+  Rappel : un élève sans compte perd sa progression locale et ses téléchargements hors connexion au changement d'adresse.
+
+## 37. Passage sur Cloudflare Pages (14/12/2026)
+- `.github/workflows/cloudflare.yml` : à chaque push sur `main`, construit l'appli avec `KC_BASE_URL=/app` (`app/app.config.js`),
+  assemble le site (`scripts/assembler-site.sh`, aussi utilisé par pages.yml), remplace l'adresse github.io partout
+  (`outils/adapter-adresse.mjs` : liens, sitemap, QR de l'affiche, bundle), publie avec wrangler sur le projet `kamal-campus`
+  (créé par l'API s'il n'existe pas ; adresse lue dans `result.subdomain`) puis vérifie `…/app/`. Sauté sans les secrets
+  `CLOUDFLARE_API_TOKEN` (permission Account → Cloudflare Pages → Edit) et `CLOUDFLARE_ACCOUNT_ID`, à créer par Kamal.
+  Variable `KC_ADRESSE` (ex. `https://kamalcampus.fr/`) quand le domaine sera branché sur le projet Cloudflare.
+- Redirection de l'ancienne adresse : variable du dépôt `KC_REDIRECTION` = nouvelle adresse → pages.yml publie seulement
+  `outils/site-redirection.mjs` (chaque page → même chemin à la nouvelle adresse ; `app/sw.js` d'adieu qui vide le cache et se
+  désinstalle). À régler seulement quand Cloudflare marche ET que Supabase autorise la nouvelle adresse (Authentication →
+  URL Configuration : Site URL + Redirect URLs). Tests : `app/lib/adresse-site.test.js`.

@@ -3,6 +3,7 @@ name: Publier sur GitHub Pages
 # Publie le site (vitrine + appli web) à chaque mise à jour de main,
 # ou à la demande (onglet Actions → « Publier sur GitHub Pages » → Run workflow).
 # Adresse : https://kamalrajmuruganathan.github.io/kamal-campus/
+# Le vrai site est aussi publié sur Cloudflare Pages (.github/workflows/cloudflare.yml).
 on:
   push:
     branches: [ main ]
@@ -24,7 +25,14 @@ jobs:
       - name: Récupérer le code
         uses: actions/checkout@v4
 
+      # Le site a déménagé ? (variable du dépôt KC_REDIRECTION = nouvelle adresse, ex. https://kamal-campus.pages.dev/)
+      # → on ne publie plus ici qu'un petit site qui renvoie chaque page vers la nouvelle adresse.
+      - name: Site de redirection (si KC_REDIRECTION est réglée)
+        if: ${{ vars.KC_REDIRECTION != '' }}
+        run: node outils/site-redirection.mjs site "${{ vars.KC_REDIRECTION }}"
+
       - name: Installer Node
+        if: ${{ vars.KC_REDIRECTION == '' }}
         uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -32,33 +40,23 @@ jobs:
           cache-dependency-path: app/package-lock.json
 
       - name: Installer les dépendances de l'appli
+        if: ${{ vars.KC_REDIRECTION == '' }}
         working-directory: app
         run: npm ci
 
       - name: Préparer le contenu (index, fiches et exercices chargés à la demande)
+        if: ${{ vars.KC_REDIRECTION == '' }}
         working-directory: app
         run: npm run preparer
 
       - name: Exporter l'appli web (baseUrl /kamal-campus/app, réglé dans app.json)
+        if: ${{ vars.KC_REDIRECTION == '' }}
         working-directory: app
         run: npx expo export --platform web
 
       - name: Assembler le site (vitrine à la racine, appli dans /app)
-        run: |
-          set -e
-          rm -rf site && mkdir -p site/app
-          cp web-vitrine/*.html site/
-          # Une page « Réviser la 3e gratuitement » par classe, sitemap.xml et robots.txt,
-          # calculés depuis contenu/ et l'index (après « npm run preparer »).
-          node outils/generer-vitrine-classes.mjs site
-          # Nombre réel de chapitres (un dossier contenu/<niveau>/<parcours>/<slug>/ par chapitre)
-          # écrit dans chaque <span class="nb-chapitres">…</span> de la vitrine.
-          NB=$(ls -d contenu/*/*/*/ | wc -l)
-          sed -i -E "s#(<span class=\"nb-chapitres\">)[0-9]+(</span>)#\1${NB}\2#g" site/*.html
-          echo "Vitrine : ${NB} chapitres"
-          cp -r app/dist/* site/app/
-          touch site/.nojekyll site/app/.nojekyll
-          echo "Site assemblé : $(find site -type f | wc -l) fichiers"
+        if: ${{ vars.KC_REDIRECTION == '' }}
+        run: bash scripts/assembler-site.sh site
 
       - name: Préparer l'artefact Pages
         uses: actions/upload-pages-artifact@v3

@@ -1,0 +1,121 @@
+name: Publier sur Cloudflare Pages
+
+# Publie le site (vitrine + appli web) sur Cloudflare Pages à chaque mise à jour de main,
+# ou à la demande (onglet Actions → « Publier sur Cloudflare Pages » → Run workflow).
+# Adresse : https://<projet>.pages.dev/ (vitrine) et …/app/ (appli). Projet Cloudflare : « kamal-campus ».
+#
+# Il faut deux secrets du dépôt (Settings → Secrets and variables → Actions → Secrets) :
+#   CLOUDFLARE_API_TOKEN  : jeton Cloudflare avec la permission « Account → Cloudflare Pages → Edit » ;
+#   CLOUDFLARE_ACCOUNT_ID : identifiant du compte Cloudflare.
+# Sans eux, la publication est simplement sautée (le reste du site n'est pas touché).
+# Variable facultative KC_ADRESSE (ex. https://kamalcampus.fr/) : adresse écrite dans le site (liens,
+# sitemap, QR code) quand un nom de domaine est branché sur le projet. Sinon : l'adresse en .pages.dev.
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare
+  cancel-in-progress: true
+
+env:
+  PROJET: kamal-campus
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Secrets Cloudflare présents ?
+        id: secrets
+        env:
+          JETON: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          COMPTE: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$JETON" ] && [ -n "$COMPTE" ]; then echo "ok=oui" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Secrets CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID absents : publication Cloudflare sautée."; echo "ok=non" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Récupérer le code
+        if: steps.secrets.outputs.ok == 'oui'
+        uses: actions/checkout@v4
+
+      - name: Créer le projet Cloudflare s'il n'existe pas, et lire son adresse
+        if: steps.secrets.outputs.ok == 'oui'
+        id: projet
+        env:
+          JETON: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          COMPTE: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          KC_ADRESSE: ${{ vars.KC_ADRESSE }}
+        run: |
+          set -euo pipefail
+          API="https://api.cloudflare.com/client/v4/accounts/$COMPTE/pages/projects"
+          lire() { curl -sS -H "Authorization: Bearer $JETON" "$API/$PROJET"; }
+          REP=$(lire)
+          if [ "$(echo "$REP" | jq -r '.success')" != "true" ]; then
+            echo "Création du projet $PROJET"
+            CREE=$(curl -sS -X POST -H "Authorization: Bearer $JETON" -H "Content-Type: application/json" \
+              --data "{\"name\":\"$PROJET\",\"production_branch\":\"main\"}" "$API")
+            if [ "$(echo "$CREE" | jq -r '.success')" != "true" ]; then
+              echo "::error::Création du projet impossible : $(echo "$CREE" | jq -c '.errors')"; exit 1
+            fi
+            REP=$(lire)
+          fi
+          SOUS_DOMAINE=$(echo "$REP" | jq -r '.result.subdomain')
+          [ -n "$SOUS_DOMAINE" ] && [ "$SOUS_DOMAINE" != "null" ] || { echo "::error::Adresse du projet introuvable"; exit 1; }
+          ADRESSE="${KC_ADRESSE:-https://$SOUS_DOMAINE/}"
+          echo "adresse=$ADRESSE" >> "$GITHUB_OUTPUT"
+          echo "Adresse du site : $ADRESSE"
+
+      - name: Installer Node
+        if: steps.secrets.outputs.ok == 'oui'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Installer les dépendances de l'appli
+        if: steps.secrets.outputs.ok == 'oui'
+        working-directory: app
+        run: npm ci
+
+      - name: Préparer le contenu (index, fiches et exercices chargés à la demande)
+        if: steps.secrets.outputs.ok == 'oui'
+        working-directory: app
+        run: npm run preparer
+
+      - name: Exporter l'appli web (dossier /app, voir app/app.config.js)
+        if: steps.secrets.outputs.ok == 'oui'
+        working-directory: app
+        env:
+          KC_BASE_URL: /app
+        run: npx expo export --platform web
+
+      - name: Assembler le site et y écrire la nouvelle adresse
+        if: steps.secrets.outputs.ok == 'oui'
+        run: |
+          bash scripts/assembler-site.sh site
+          node outils/adapter-adresse.mjs site "${{ steps.projet.outputs.adresse }}"
+
+      - name: Publier sur Cloudflare Pages
+        if: steps.secrets.outputs.ok == 'oui'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site --project-name=${{ env.PROJET }} --branch=main --commit-dirty=true
+
+      - name: Vérifier le site en ligne
+        if: steps.secrets.outputs.ok == 'oui'
+        run: |
+          ADRESSE="${{ steps.projet.outputs.adresse }}"
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS -o /dev/null "${ADRESSE}app/" && curl -fsS -o /dev/null "${ADRESSE}app/donnees/conjugaison.json"; then
+              echo "Site en ligne : ${ADRESSE} (appli : ${ADRESSE}app/)"; exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::Le site ne répond pas encore à ${ADRESSE}app/"; exit 1
