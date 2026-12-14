@@ -4,10 +4,10 @@
  * (accents exigés, lettres accentuées à toucher), bouton « Écouter » et « Signaler une erreur ».
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { test, expect, ouvrirAppli, visible, toucher, ID_TEST } from './outils.js';
+import { test, expect, ouvrirAppli, visible, toucher, ID_TEST, donnees } from './outils.js';
 import { analyserExemple, sansPrecision, xpSerie, separerArticle, normaliser } from '../lib/vocabulaire/index.js';
 
-const DOSSIER = new URL('../e2e-site/kamal-campus/app/donnees/vocabulaire/', import.meta.url);
+const DOSSIER = donnees('vocabulaire/');
 
 /** Tous les mots d'une langue, par id. */
 function motsParId(langue) {

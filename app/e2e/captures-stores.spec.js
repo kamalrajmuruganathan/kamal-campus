@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, readdirSync } from 'node:fs';
-import { test, expect, visible, profilTest, APPLI } from './outils.js';
+import { test, expect, visible, profilTest, APPLI, donnees } from './outils.js';
 import { decouper, localiserFautes, fautesDe } from '../lib/orthographe/index.js';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
@@ -48,7 +48,7 @@ const PROFIL = profilTest('troisieme', {
   niveauParDefaut: 'troisieme',
 });
 
-const DONNEES = new URL('../e2e-site/kamal-campus/app/donnees/', import.meta.url);
+const DONNEES = donnees('');
 
 /** Premier exercice de 3e « Puissances » dont la réponse est un simple nombre. */
 function exerciceNumerique() {

@@ -3,8 +3,11 @@
  * liens WhatsApp et SMS, copie dans le presse-papiers ; sans feuille de partage
  * (ordinateur), « Partager » copie le message.
  */
-import { test, expect, ouvrirAppli, visible, toucher } from './outils.js';
-import { messageInvitation, lienWhatsApp, lienSms, URL_SITE } from '../lib/invitation/index.js';
+import { test, expect, ouvrirAppli, visible, toucher, ADRESSE } from './outils.js';
+import { messageInvitation, lienWhatsApp, lienSms } from '../lib/invitation/index.js';
+
+// Le lien partagé est l'adresse du site visé (GitHub Pages, ou Cloudflare après outils/adapter-adresse.mjs).
+const MESSAGE = messageInvitation(ADRESSE);
 
 const CAPTURES = process.env.E2E_CAPTURES || '';
 
@@ -35,8 +38,8 @@ test('inviter un ami : message, partage, WhatsApp, SMS et copie', async ({ page,
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL });
   await espionner(page);
   await ouvrirInvitation(page);
-  const message = messageInvitation();
-  expect(message).toContain(URL_SITE);
+  const message = MESSAGE;
+  expect(message).toContain(ADRESSE);
   await expect(visible(page.getByTestId('message-invitation')).first()).toHaveText(message);
   if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/inviter-ami.png`, fullPage: true });
 
@@ -66,5 +69,5 @@ test('sans feuille de partage (ordinateur), « Partager » copie le message', as
   await ouvrirInvitation(page);
   await visible(page.getByTestId('partager-invitation')).first().click();
   await expect(visible(page.getByTestId('retour-invitation')).first()).toHaveText(/^✅ Message copié/);
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(messageInvitation());
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(MESSAGE);
 });

@@ -1,8 +1,8 @@
 /** Dictée : recopier exactement le texte donne 10/10. */
 import { readFileSync } from 'node:fs';
-import { test, expect, ouvrirAppli, toucher, texte, visible } from './outils.js';
+import { test, expect, ouvrirAppli, toucher, texte, visible, donnees } from './outils.js';
 
-const FICHIER = new URL('../e2e-site/kamal-campus/app/donnees/dictees/troisieme.json', import.meta.url);
+const FICHIER = donnees('dictees/troisieme.json');
 
 test('dictée de 3e recopiée sans faute → 10/10', async ({ page }) => {
   const { dictees } = JSON.parse(readFileSync(FICHIER, 'utf8'));

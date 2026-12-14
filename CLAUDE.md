@@ -562,3 +562,19 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
 - **Piège Cloudflare (corrigé, PR #27, main `f3c2de1`)** : Pages n'envoie jamais les dossiers `node_modules` → la flèche « retour »
   (`app/assets/node_modules/@react-navigation/…/back-icon.png`) manquait. `adapter-adresse.mjs` renomme le dossier en `nm` et
   corrige les chemins ; il échoue s'il reste un dossier `node_modules` dans le site.
+
+## 38. Non-régression GitHub Pages ↔ Cloudflare (14/12/2026)
+- `app/e2e/cible.mjs` : la suite e2e vise au choix le site construit pour GitHub Pages (défaut), pour Cloudflare
+  (`E2E_CIBLE=cloudflare`, `npm run e2e:cloudflare` : build `KC_BASE_URL=/app` + `adapter-adresse`, servi par
+  `e2e/serveur.mjs … cloudflare` qui IMITE Cloudflare : dossiers node_modules et fichiers cachés jamais servis,
+  « .html » retiré des adresses, 404.html), ou un site EN LIGNE (`E2E_URL=https://…/`, `E2E_SITE=<site construit>`).
+  Dans les tests : `APPLI`, `VITRINE`, `ADRESSE`, `donnees('…')` (jamais de chemin « /kamal-campus/ » en dur).
+- Toute réponse HTTP ≥ 400 d'un fichier du site fait échouer le test (fixture `page` de `e2e/outils.js`).
+  `e2e/hebergement.spec.js` : fichiers servis à l'identique, flèche « retour », SW/manifeste, 404, adresse sans « / ».
+  Vérifié : avec l'ancien bug remis exprès (node_modules), 5 tests échouent.
+- `outils/verifier-site-en-ligne.mjs <site> <adresse> [--cloudflare]` : chaque fichier en ligne = fichier construit (SHA-256).
+- CI : `e2e.yml` joue la suite 2 fois (github + cloudflare) à chaque push/PR, et chaque jour + à la demande (job
+  `en-ligne`) sur les deux sites en ligne ; `cloudflare.yml` et `pages.yml` (job `verifier`) contrôlent le site
+  en ligne et y jouent toute la suite après chaque publication.
+- Piège local : `npm run preparer` n'efface pas les vieux fichiers de `app/public/donnees/` (un `orthographe.json`
+  du 09/12 traînait) ; le CI part d'un dossier propre.

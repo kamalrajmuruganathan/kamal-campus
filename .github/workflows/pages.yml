@@ -73,3 +73,56 @@ jobs:
       - name: Publier sur GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  # Non-régression : le site en ligne doit être exactement le site construit (chaque fichier), puis toute
+  # la suite des tests des écrans est jouée sur lui (Supabase simulé, voir app/e2e/cible.mjs).
+  # Sautée quand l'adresse est redirigée (KC_REDIRECTION) : il n'y a plus d'appli ici.
+  verifier:
+    needs: deploy
+    if: ${{ vars.KC_REDIRECTION == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Récupérer le site publié
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: artefact
+
+      - name: Ouvrir le site publié
+        run: mkdir site && tar -xf artefact/artifact.tar -C site
+
+      - name: Installer Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Site en ligne = site construit (fichier par fichier)
+        run: node outils/verifier-site-en-ligne.mjs site https://kamalrajmuruganathan.github.io/kamal-campus/ --attendre 600
+
+      - name: Installer les dépendances de l'appli et Chromium
+        working-directory: app
+        run: npm ci && npx playwright install --with-deps chromium
+
+      - name: Tests des écrans sur le site en ligne
+        working-directory: app
+        env:
+          E2E_URL: https://kamalrajmuruganathan.github.io/kamal-campus/
+          E2E_CIBLE: github
+          E2E_SITE: ../site
+        run: npx playwright test
+
+      - name: Téléverser le rapport (en cas d'échec)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-e2e-github-en-ligne
+          path: |
+            app/e2e-rapport/
+            app/e2e-resultats*/
+          retention-days: 14

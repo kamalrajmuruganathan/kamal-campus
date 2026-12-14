@@ -7,7 +7,8 @@
 import { test as base, expect } from '@playwright/test';
 
 export const SUPABASE = 'https://zxhxevucpuudknyfidla.supabase.co';
-export const APPLI = '/kamal-campus/app/';
+export { APPLI, VITRINE, donnees, ADRESSE, ADRESSE_AFFICHEE, CIBLE, EN_LIGNE } from './cible.mjs';
+import { APPLI } from './cible.mjs';
 export const ID_TEST = '00000000-0000-4000-8000-00000000e2e0';
 
 export const UTILISATEUR = {
@@ -118,7 +119,7 @@ export const test = base.extend({
   erreurs: async ({}, use) => {
     await use([]);
   },
-  page: async ({ page, erreurs, horsLigne, horloge }, use) => {
+  page: async ({ page, erreurs, horsLigne, horloge, baseURL }, use) => {
     page.on('pageerror', (e) => erreurs.push(`Erreur JS : ${e.message}`));
     page.on('console', (m) => {
       if (m.type() !== 'error') return;
@@ -127,6 +128,14 @@ export const test = base.extend({
       if (IGNOREES.some((r) => r.test(texte) || r.test(lieu))) return;
       if (horsLigne && RESEAU.some((r) => r.test(texte))) return;
       erreurs.push(`Console : ${texte}`);
+    });
+    // Tout fichier du site lui-même (page, script, image, police, données) doit se charger : une image
+    // absente chez un hébergeur (ex. flèche « retour » sur Cloudflare) fait échouer le test.
+    page.on('response', (r) => {
+      if (horsLigne || r.status() < 400) return;
+      const u = new URL(r.url());
+      if (u.origin !== new URL(baseURL).origin || IGNOREES.some((x) => x.test(r.url()))) return;
+      erreurs.push(`Fichier du site introuvable : HTTP ${r.status()} ${u.pathname}`);
     });
     if (horloge) await page.clock.setFixedTime(horloge);
     await use(page);
