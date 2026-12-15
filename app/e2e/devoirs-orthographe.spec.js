@@ -6,11 +6,11 @@
  *    message clair si l'envoi est impossible (SQL pas encore exécuté).
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { test, expect, ouvrirAppli, visible, toucher, SUPABASE } from './outils.js';
+import { test, expect, ouvrirAppli, visible, toucher, SUPABASE, donnees } from './outils.js';
 import { decouper, localiserFautes, fautesDe } from '../lib/orthographe/index.js';
 
 const CAPTURES = process.env.E2E_CAPTURES || '';
-const DOSSIER = new URL('../e2e-site/kamal-campus/app/donnees/orthographe/', import.meta.url);
+const DOSSIER = donnees('orthographe/');
 const REGLES = JSON.parse(readFileSync(new URL('../../orthographe/regles.json', import.meta.url), 'utf8')).regles;
 const titre = (id) => REGLES.find((r) => r.id === id).titre;
 const NBSP = ' ';

@@ -3,11 +3,11 @@
  * toutes justes fait avancer le défi tiré cette semaine-là (compteurs du profil et écran des défis).
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { test, expect, ouvrirAppli, visible, toucher, ID_TEST } from './outils.js';
+import { test, expect, ouvrirAppli, visible, toucher, ID_TEST, donnees } from './outils.js';
 import { decouper, localiserFautes, fautesDe } from '../lib/orthographe/index.js';
 import { idsDefisDeLaSemaine } from '../lib/defisSemaine/index.js';
 
-const DOSSIER = new URL('../e2e-site/kamal-campus/app/donnees/orthographe/', import.meta.url);
+const DOSSIER = donnees('orthographe/');
 
 function phrasesParId() {
   const m = new Map();

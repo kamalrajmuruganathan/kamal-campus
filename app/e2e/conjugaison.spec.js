@@ -3,10 +3,10 @@
  * entraînement sur un seul temps ; niveau Expert en mode chrono (record) ; élève de CE1 (présent seulement).
  */
 import { readFileSync } from 'node:fs';
-import { test, expect, ouvrirAppli, visible, toucher, ID_TEST } from './outils.js';
+import { test, expect, ouvrirAppli, visible, toucher, ID_TEST, donnees, APPLI } from './outils.js';
 import { questionDeCle, reponsesAcceptees, groupesVerbaux, XP_PAR_REPONSE, tempsDuNiveau } from '../lib/conjugaison/index.js';
 
-const TABLES = JSON.parse(readFileSync(new URL('../e2e-site/kamal-campus/app/donnees/conjugaison.json', import.meta.url), 'utf8'));
+const TABLES = JSON.parse(readFileSync(donnees('conjugaison.json'), 'utf8'));
 const CAPTURES = process.env.E2E_CAPTURES || '';
 const lireProfil = (page) => page.evaluate((id) => JSON.parse(localStorage.getItem(`kamal-campus/progression/v1/${id}`)), ID_TEST);
 
@@ -106,7 +106,7 @@ test('conjugaison éclair : élève de CE1, présent seulement, indice d’accen
   await context.addInitScript(() => {
     try { localStorage.setItem('kamal-campus/progression/v1/00000000-0000-4000-8000-00000000e2e0', JSON.stringify({ version: 1, onboardingFait: true, prenom: 'Léo', niveau: 'ce1' })); } catch {}
   });
-  await page.goto('/kamal-campus/app/');
+  await page.goto(APPLI);
   await toucher(page, '⚡ Conjugaison éclair');
   await expect(visible(page.getByText(/sur 1( ·|$)/)).first()).toBeVisible({ timeout: 20_000 });
   expect(tempsDuNiveau('ce1').map((t) => t.id)).toEqual(['present']);

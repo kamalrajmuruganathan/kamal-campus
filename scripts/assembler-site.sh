@@ -15,6 +15,7 @@ node outils/generer-vitrine-classes.mjs "$SITE"
 NB=$(ls -d contenu/*/*/*/ | wc -l)
 sed -i -E "s#(<span class=\"nb-chapitres\">)[0-9]+(</span>)#\1${NB}\2#g" "$SITE"/*.html
 echo "Vitrine : ${NB} chapitres"
-cp -r app/dist/* "$SITE/app/"
+# KC_DIST : export Expo à utiliser (par défaut app/dist ; les tests e2e en ont un par cible).
+cp -r "${KC_DIST:-app/dist}"/* "$SITE/app/"
 touch "$SITE/.nojekyll" "$SITE/app/.nojekyll"
 echo "Site assemblé : $(find "$SITE" -type f | wc -l) fichiers"

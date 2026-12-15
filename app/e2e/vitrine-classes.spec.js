@@ -3,10 +3,12 @@
  * sitemap.xml, robots.txt et affiche à imprimer : lisibles sur téléphone et sur ordinateur,
  * balises de référencement uniques, liens internes valides.
  */
-import { test, expect } from './outils.js';
-import { CLASSES, URL_SITE, donneesClasse } from '../../outils/generer-vitrine-classes.mjs';
+import { test, expect, VITRINE, ADRESSE, ADRESSE_AFFICHEE } from './outils.js';
+import { CLASSES, donneesClasse } from '../../outils/generer-vitrine-classes.mjs';
 
-const BASE = '/kamal-campus/';
+const BASE = VITRINE;
+// Adresse écrite dans le site : GitHub Pages, ou celle du site Cloudflare (outils/adapter-adresse.mjs).
+const URL_SITE = ADRESSE;
 const CAPTURES = process.env.E2E_CAPTURES || '';
 const ECRANS = [
   { nom: 'téléphone', viewport: { width: 390, height: 844 } },
@@ -102,7 +104,7 @@ for (const { nom, viewport } of ECRANS) {
       for (const c of CLASSES) await expect(page.locator(`#classes a[href="./${c.fichier}"]`)).toHaveCount(1);
       await verifierLargeur(page);
       await page.locator('#classes a[href="./reviser-3e.html"]').click();
-      await expect(page).toHaveURL(/reviser-3e\.html$/);
+      await expect(page).toHaveURL(/reviser-3e(\.html)?$/); // Cloudflare retire « .html »
       await expect(page.locator('h1')).toContainText('Réviser la 3e gratuitement');
     });
 
@@ -111,7 +113,7 @@ for (const { nom, viewport } of ECRANS) {
       expect(reponse.status()).toBe(200);
       await page.waitForLoadState('load');
       await expect(page.locator('svg.qr')).toBeVisible();
-      await expect(page.locator('body')).toContainText('kamalrajmuruganathan.github.io/kamal-campus');
+      await expect(page.locator('body')).toContainText(ADRESSE_AFFICHEE);
       await expect(page.locator('body')).toContainText('kamalcampus.contact@gmail.com');
       // Aucune ressource externe pour le QR code.
       expect(await page.locator('img[src^="http"]').count()).toBe(0);

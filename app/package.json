@@ -15,7 +15,8 @@
     "qualite": "node scripts/verifier-qualite.mjs",
     "relecture": "node scripts/etat-relecture.mjs",
     "schemas": "node ../outils/generer-schemas.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:cloudflare": "E2E_CIBLE=cloudflare playwright test"
   },
   "dependencies": {
     "@expo/metro-runtime": "~57.0.15",

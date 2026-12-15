@@ -1,10 +1,10 @@
 /** Vitrine (page d'accueil du site) et page « Parents et écoles » : lisibles sur téléphone. */
-import { test, expect } from './outils.js';
+import { test, expect, VITRINE, APPLI } from './outils.js';
 
 
 const PAGES = [
-  { chemin: '/kamal-campus/', nom: 'vitrine' },
-  { chemin: '/kamal-campus/parents-et-ecoles.html', nom: 'parents et écoles' },
+  { chemin: VITRINE, nom: 'vitrine' },
+  { chemin: `${VITRINE}parents-et-ecoles.html`, nom: 'parents et écoles' },
 ];
 
 for (const { chemin, nom } of PAGES) {
@@ -50,13 +50,13 @@ for (const { chemin, nom } of PAGES) {
 }
 
 test('la vitrine mène à la page « Parents et écoles » et à l’appli', async ({ page }) => {
-  await page.goto('/kamal-campus/');
+  await page.goto(VITRINE);
   await page.getByRole('link', { name: 'Parents et écoles' }).first().click();
-  await expect(page).toHaveURL(/parents-et-ecoles\.html$/);
+  await expect(page).toHaveURL(/parents-et-ecoles(\.html)?$/);
   await expect(page.locator('h1').first()).toBeVisible();
 
-  await page.goto('/kamal-campus/');
+  await page.goto(VITRINE);
   await page.locator('a[href="./app/"]').first().click();
-  await expect(page).toHaveURL(/\/kamal-campus\/app\/$/);
+  await expect(page).toHaveURL(new RegExp(`${APPLI.replace(/\//g, '\\/')}$`));
   await expect(page.getByText('Choisis ton niveau').first()).toBeVisible({ timeout: 30_000 });
 });

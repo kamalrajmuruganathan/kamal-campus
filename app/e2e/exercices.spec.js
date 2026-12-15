@@ -3,9 +3,9 @@
  * Les réponses attendues sont lues dans les données du site construit (pas recopiées ici).
  */
 import { readFileSync } from 'node:fs';
-import { test, expect, ouvrirAppli, toucher, texte, visible } from './outils.js';
+import { test, expect, ouvrirAppli, toucher, texte, visible, donnees } from './outils.js';
 
-const FICHIER = new URL('../e2e-site/kamal-campus/app/donnees/troisieme/maths/puissances/exercice.json', import.meta.url);
+const FICHIER = donnees('troisieme/maths/puissances/exercice.json');
 
 /** Premiers exercices dont la réponse est un simple nombre (« $0{,}0001$ » → « 0,0001 »). */
 function exercicesNumeriques() {

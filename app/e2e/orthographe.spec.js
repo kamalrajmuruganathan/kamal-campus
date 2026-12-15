@@ -4,10 +4,10 @@
  * (plusieurs fautes à toucher) ; élève de CP.
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { test, expect, ouvrirAppli, visible, toucher, ID_TEST } from './outils.js';
+import { test, expect, ouvrirAppli, visible, toucher, ID_TEST, donnees, APPLI } from './outils.js';
 import { decouper, localiserFautes, fautesDe, XP_PAR_REPONSE } from '../lib/orthographe/index.js';
 
-const DOSSIER = new URL('../e2e-site/kamal-campus/app/donnees/orthographe/', import.meta.url);
+const DOSSIER = donnees('orthographe/');
 const CAPTURES = process.env.E2E_CAPTURES || '';
 
 function lireIndex() {
@@ -134,7 +134,7 @@ test('chasse aux fautes : élève de CP, bouton « Écouter » et règles du CP 
     try { localStorage.setItem('kamal-campus/progression/v1/00000000-0000-4000-8000-00000000e2e0', JSON.stringify({ version: 1, onboardingFait: true, prenom: 'Léo', niveau: 'cp' })); } catch {}
   });
   const reglesCP = lireIndex().regles.filter((r) => r.niveau === 'cp').map((r) => r.id);
-  await page.goto('/kamal-campus/app/');
+  await page.goto(APPLI);
   await toucher(page, '🔎 Chasse aux fautes');
   await expect(visible(page.getByText(new RegExp(`sur ${reglesCP.length}( ·|$)`))).first()).toBeVisible({ timeout: 20_000 });
   await visible(page.getByTestId('commencer-serie')).click();
