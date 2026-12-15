@@ -580,3 +580,6 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   du 09/12 traînait) ; le CI part d'un dossier propre.
 - 14/12 : grand balayage sur la version Cloudflare (`E2E_CIBLE=cloudflare E2E_BALAYAGE=1`) : 190/190 (959 chapitres + tous les écrans), 0 erreur.
   Suite e2e : 82/82 sur les sites en ligne GitHub Pages ET Cloudflare (run e2e.yml 49318376345), 4 933 fichiers identiques.
+- **Publié le 15/12/2026** (PR #28, main `9f2bb20`) : après publication, 4 933 fichiers identiques sur les DEUX sites ; suite en ligne
+  82/82 sur GitHub Pages, 82/82 sur Cloudflare (dont exercices.spec.js réussi au 2e essai : champ de l'exercice 2 pas affiché en 60 s
+  juste après la publication, puis 6 s ; jamais vu en local). Si ça revient dans le contrôle du matin : chercher une lenteur au 1er chargement.
