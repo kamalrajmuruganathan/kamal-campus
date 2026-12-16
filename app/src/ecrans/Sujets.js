@@ -12,10 +12,9 @@ import { View, Text, ScrollView, Pressable, useColorScheme, ActivityIndicator } 
 import { useSombre } from '../useSombre';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme, couleurMatiere } from '../theme';
-import { Carte, Bandeau } from '../composants/communs';
+import { Carte } from '../composants/communs';
 import VisionneuseFiche from '../composants/VisionneuseFiche';
 import { SUJETS, LIBELLES_NIVEAU, LIBELLES_MATIERE } from '../contenu-index';
-import { estRelu } from '../../lib/relecture';
 import { useSujet } from '../useContenu';
 
 export default function Sujets({ navigation }) {
@@ -48,11 +47,6 @@ export default function Sujets({ navigation }) {
               En conditions réelles : chrono, corrigé caché jusqu'à la fin, puis auto-évaluation et note sur 20.
             </Text>
           </View>
-          {!estRelu(actif) && (
-            <View style={{ padding: t.espace.l, paddingBottom: 0 }}>
-              <Bandeau t={t} texte={'⚠️ Sujet et corrigé non relus par un professeur. À vérifier avant de t\'y fier.'} />
-            </View>
-          )}
           {texte.etat === 'ok' && texte.donnee ? (
             <VisionneuseFiche markdown={texte.donnee} />
           ) : (

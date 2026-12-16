@@ -16,7 +16,6 @@ import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, existsSy
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fusionnerAttendus } from '../lib/autocorrection/index.js';
-import { estRelu } from '../lib/relecture/index.js';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const RACINE_APP = join(ICI, '..');
@@ -922,9 +921,5 @@ function rangClasse(c) {
   return i < 0 ? l.length : i;
 }
 
-const nonRelus = chapitres.filter((c) => !estRelu(c)).length;
 console.log(`✓ ${chapitres.length} chapitres indexés → src/contenu-index.js`);
 console.log(`  ${chapitres.reduce((s, c) => s + c.nbQuestions, 0)} questions au total`);
-if (nonRelus) {
-  console.log(`  ⚠️  ${nonRelus} chapitre(s) non relu(s) par un professeur (statut: relu + relu_par requis)`);
-}

@@ -17,12 +17,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, ScrollView, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { couleurMatiere } from '../theme';
-import { Bandeau, Etiquette } from '../composants/communs';
+import { Etiquette } from '../composants/communs';
 import VisionneuseFiche from '../composants/VisionneuseFiche';
 import BoutonEcouter from '../composants/BoutonEcouter';
 import SignalerErreur from '../composants/SignalerErreur';
 import { cibleExo } from '../../lib/signalement';
-import { estRelu, mentionRelecture } from '../../lib/relecture';
 import { lectureActive, segmentsTexte } from '../../lib/lecture';
 import { chapitreParId } from '../contenu-index';
 import { chargerExercices } from '../contenu-lourd';
@@ -445,22 +444,6 @@ export default function Exercices({ route }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.couleur.fond }} edges={['bottom']}>
       <ScrollView contentContainerStyle={{ paddingBottom: t.espace.xxl }} keyboardShouldPersistTaps="handled">
-        {estRelu(chapitre) ? (
-          <Text style={{ color: t.couleur.succes, fontSize: t.police.petite, paddingHorizontal: t.espace.l, paddingTop: t.espace.l }}>
-            {mentionRelecture(chapitre)}
-          </Text>
-        ) : (
-          <View style={{ padding: t.espace.l, paddingBottom: 0 }}>
-            <Bandeau
-              t={t}
-              texte={
-                '⚠️ Exercices non relus par un professeur. Ils sont rédigés à partir du ' +
-                'programme officiel ; vérifie la méthode avec ton cours.'
-              }
-            />
-          </View>
-        )}
-
         {/* Score et progression du chapitre */}
         <View
           style={{

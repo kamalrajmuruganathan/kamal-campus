@@ -58,7 +58,7 @@ export function Etiquette({ texte, couleurFond, couleurTexte, t }) {
   );
 }
 
-/** Bandeau d'avertissement — sert notamment à signaler une fiche non relue. */
+/** Bandeau d'avertissement — message à mettre en évidence. */
 export function Bandeau({ texte, t }) {
   return (
     <View
