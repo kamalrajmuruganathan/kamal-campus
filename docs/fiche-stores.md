@@ -6,7 +6,7 @@ Ce document contient tout le texte à copier dans **App Store Connect** (Apple) 
 
 > ⚠️ Règle de la fiche : **ne jamais écrire** « agréé par l'Éducation nationale », « validé par des
 > professeurs » ou « conforme à 100 % au programme ». Les contenus sont rédigés à partir des programmes
-> officiels et **ne sont pas encore relus par des enseignants** (l'appli l'affiche elle-même).
+> officiels et **n'ont pas été validés par des enseignants** (dit dans la confidentialité et la page Parents et écoles).
 
 ---
 
@@ -82,7 +82,7 @@ SANS PUBLICITÉ
 Kamal Campus est gratuit, sans publicité, sans achat intégré et sans traceur publicitaire. Un compte (adresse e-mail et mot de passe) sert à enregistrer ta progression ; tu peux le supprimer à tout moment depuis l'appli. Si tu as moins de 15 ans, demande l'accord d'un parent avant de créer ton compte.
 
 À SAVOIR
-Les contenus sont rédigés à partir des programmes officiels de l'Éducation nationale, mais ils n'ont pas encore été relus par des enseignants : l'appli te le rappelle, et un bouton « Signaler une erreur » permet de nous prévenir. Compare toujours avec ton cours et suis les consignes de ton professeur.
+Les contenus sont rédigés à partir des programmes officiels de l'Éducation nationale, mais ils n'ont pas été validés par des enseignants : un bouton « Signaler une erreur » permet de nous prévenir. Compare toujours avec ton cours et suis les consignes de ton professeur.
 
 Une question ? kamalcampus.contact@gmail.com
 ```
@@ -272,11 +272,14 @@ du questionnaire ; il ne peut pas être deviné ici). Voir la partie 8 pour l'é
 ### 6.2 Les règles d'Apple qui s'appliquent
 
 - **5.1.1 (v) Suppression du compte** : obligatoire dès qu'on peut créer un compte → **fait** (Ma progression →
-  Compte → 🗑️ Supprimer mon compte). ⚠️ Kamal doit exécuter `outils/sql/suppression_compte.sql` dans Supabase.
+  Compte → 🗑️ Supprimer mon compte ; `outils/sql/suppression_compte.sql` appliqué le 14/12/2026).
 - **5.1.1 (i) Politique de confidentialité dans l'appli** → **fait** (liens sur l'écran de connexion et dans le compte).
 - **1.2 Contenu créé par les utilisateurs** (messages, pseudos) : Apple exige un **filtre** des contenus choquants,
   un moyen de **signaler** un message ou un utilisateur, de **bloquer** un utilisateur, et un contact publié.
-  ⚠️ **Pas encore fait dans l'appli** : voir la partie 8.
+  → **fait (16/12/2026)** : « ⚠️ Signaler » sur chaque message reçu (motif au choix), « 🚫 Bloquer » dans la
+  Discussion et sur les demandes d'ami, liste « Comptes bloqués » dans Amis, filtre de mots grossiers (envoi
+  refusé, mots masqués à la lecture), contact kamalcampus.contact@gmail.com. SQL `outils/sql/moderation_discussion.sql`
+  appliqué ; signalements lisibles dans Supabase (table `messages_signales`).
 - **Connexion obligatoire** : l'appli demande un compte dès l'ouverture. Apple accepte un compte quand il sert
   vraiment l'appli (synchronisation, amis, classes), mais peut demander qu'on puisse **réviser sans compte**.
   Risque de refus faible à moyen ; voir la partie 8.
@@ -361,7 +364,7 @@ Autres rubriques de « Contenu de l'appli » : **Annonces** → Non ; **Accès �
 
 1. **La Discussion entre amis** (messages libres entre élèves, dès le CP). C'est le point le plus risqué :
    Apple (règle 1.2) exige filtre + signalement + blocage, et Google regarde de près les échanges entre enfants.
-   Trois possibilités :
+   → **Option b choisie et faite le 16/12/2026** (voir 6.2). Pour mémoire, les trois possibilités étaient :
    - **a. Masquer la Discussion dans l'appli mobile** (et la garder sur le web) — le plus simple, et l'âge
      Apple redescend probablement à 4+. Défis et classement restent.
    - **b. Ajouter « Signaler » et « Bloquer »** dans la Discussion + un filtre de mots grossiers (la table

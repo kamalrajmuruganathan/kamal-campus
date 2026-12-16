@@ -6,6 +6,8 @@ import {
   assurerProfilPublic, definirPseudo, chercherParPseudo, envoyerDemande,
   repondreDemande, supprimerAmi, listerAmis, listerDemandesRecues, ecouterAmities,
 } from '../cloud/social';
+import { bloquer, debloquer, listerBloques } from '../cloud/moderation';
+import { texteConfirmationBlocage } from '../../lib/moderation';
 
 export default function Amis({ navigation }) {
   const sombre = useSombre();
@@ -19,10 +21,11 @@ export default function Amis({ navigation }) {
   const [demandes, setDemandes] = useState([]);
   const [amis, setAmis] = useState([]);
   const [occupe, setOccupe] = useState(false);
+  const [bloques, setBloques] = useState([]);
 
   const rafraichir = useCallback(async () => {
-    const [d, a] = await Promise.all([listerDemandesRecues(), listerAmis()]);
-    setDemandes(d); setAmis(a);
+    const [d, a, b] = await Promise.all([listerDemandesRecues(), listerAmis(), listerBloques().catch(() => [])]);
+    setDemandes(d); setAmis(a); setBloques(b);
   }, []);
 
   useEffect(() => {
@@ -41,8 +44,21 @@ export default function Amis({ navigation }) {
     const recharger = () => { rafraichir().catch(() => {}); };
     const arreter = ecouterAmities(recharger);
     const minuterie = setInterval(recharger, 60000);
-    return () => { arreter(); clearInterval(minuterie); };
-  }, [rafraichir]);
+    // Retour d'une discussion (ami bloqué, par exemple) : liste à jour.
+    const finFocus = navigation?.addListener?.('focus', recharger);
+    return () => { arreter(); clearInterval(minuterie); finFocus?.(); };
+  }, [rafraichir, navigation]);
+
+  function confirmerBlocage(autre) {
+    Alert.alert(`Bloquer ${autre.pseudo} ?`, texteConfirmationBlocage(autre.pseudo), [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Bloquer', style: 'destructive', onPress: async () => { try { await bloquer(autre.id); await rafraichir(); } catch (e) { Alert.alert('Bloquer', e.message ?? 'Impossible.'); } } },
+    ]);
+  }
+
+  async function lever(b) {
+    try { await debloquer(b.id); await rafraichir(); } catch (e) { Alert.alert('Débloquer', e.message ?? 'Impossible.'); }
+  }
 
   async function enregistrerPseudo() {
     try { setOccupe(true); const p = await definirPseudo(pseudoEdit); setPseudoEdit(p.pseudo); Alert.alert('OK', 'Pseudo enregistré.'); }
@@ -122,6 +138,7 @@ export default function Amis({ navigation }) {
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <Pressable onPress={() => repondre(d.amitieId, true)} style={btn}><Text style={btnTxt}>Accepter</Text></Pressable>
                 <Pressable onPress={() => repondre(d.amitieId, false)} style={[btn, { backgroundColor: 'transparent', borderWidth: 1, borderColor: C.trait }]}><Text style={{ color: C.texte, fontWeight: '700' }}>Refuser</Text></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Bloquer ${d.de.pseudo}`} onPress={() => confirmerBlocage({ id: d.de.id, pseudo: d.de.pseudo })} hitSlop={6} style={{ justifyContent: 'center' }}><Text style={{ color: C.erreur, fontSize: 13, fontWeight: '700' }}>🚫</Text></Pressable>
               </View>
             </View>
           ))}
@@ -147,6 +164,18 @@ export default function Amis({ navigation }) {
           </Pressable>
         ))}
       </View>
+
+      {bloques.length > 0 && (
+        <View style={carte}>
+          <Text style={titre}>Comptes bloqués ({bloques.length})</Text>
+          {bloques.map((b) => (
+            <View key={b.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+              <Text style={{ color: C.texte, fontSize: 15 }}>{b.avatar} {b.pseudo}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Débloquer ${b.pseudo}`} onPress={() => lever(b)} style={[btn, { backgroundColor: 'transparent', borderWidth: 1, borderColor: C.trait }]}><Text style={{ color: C.texte, fontWeight: '700' }}>Débloquer</Text></Pressable>
+            </View>
+          ))}
+        </View>
+      )}
     </ScrollView>
   );
 }
