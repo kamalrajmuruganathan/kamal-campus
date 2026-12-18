@@ -67,7 +67,6 @@ retrouves sur ton téléphone comme sur ton ordinateur.
 
 Le contenu est rédigé avec soin à partir des **programmes officiels** du ministère
 (education.gouv.fr / éduscol), jamais recopié d'un manuel ou d'un site de cours, et
-vérifié automatiquement (format, cohérence, calculs). Mais il est **en cours de
-relecture par des professeurs** : une fiche non relue l'indique en haut de page.
+vérifié automatiquement (format, cohérence, calculs).
 Compare toujours avec ton cours avant un contrôle, et utilise le bouton
 **« Signaler une erreur »** si tu en trouves une.

@@ -11,10 +11,9 @@ import { View, Text, ScrollView, Pressable, useColorScheme } from 'react-native'
 import { useSombre } from '../useSombre';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme, couleurMatiere } from '../theme';
-import { Carte, Bandeau } from '../composants/communs';
+import { Carte } from '../composants/communs';
 import VisionneuseFiche from '../composants/VisionneuseFiche';
 import { FORMULAIRES, LIBELLES_NIVEAU, LIBELLES_MATIERE } from '../contenu-index';
-import { estRelu } from '../../lib/relecture';
 
 export default function Formulaires() {
   const t = useTheme();
@@ -29,11 +28,6 @@ export default function Formulaires() {
               <Text style={{ color: t.couleur.accent, fontSize: t.police.petite }}>‹ Tous les formulaires</Text>
             </Pressable>
           </View>
-          {!estRelu(actif) && (
-            <View style={{ padding: t.espace.l, paddingBottom: 0 }}>
-              <Bandeau t={t} texte={'⚠️ Formulaire non relu par un professeur. Vérifie avec ton cours.'} />
-            </View>
-          )}
           <VisionneuseFiche markdown={actif.contenu} />
         </ScrollView>
       </SafeAreaView>

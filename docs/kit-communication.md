@@ -93,7 +93,7 @@ Pensez à lire le règlement du groupe avant de publier : certains groupes inter
 >
 > Je tiens à être transparent :
 > - Kamal Campus est un projet indépendant, sans lien avec l'Éducation nationale ni avec un éditeur scolaire ;
-> - les contenus ont été rédigés à partir des programmes officiels, relus et contrôlés automatiquement, mais ils n'ont pas encore été validés par des enseignants : chaque fiche l'indique ;
+> - les contenus ont été rédigés à partir des programmes officiels, relus et contrôlés automatiquement, mais ils n'ont pas encore été validés par des enseignants ;
 > - l'appli fonctionne dans le navigateur (ordinateur, tablette ou téléphone) ; il n'existe pas encore de version dans les magasins d'applications ;
 > - chaque élève crée son propre compte avec une adresse e-mail ; avant 15 ans, avec l'accord d'un parent. Les données sont hébergées en Europe et ne sont ni revendues ni utilisées à des fins commerciales.
 >
@@ -102,8 +102,6 @@ Pensez à lire le règlement du groupe avant de publier : certains groupes inter
 >
 > et une affiche A4 avec un QR code :
 > https://kamalrajmuruganathan.github.io/kamal-campus/affiche.html
->
-> Si vous enseignez, votre regard me serait très précieux : relire une fiche de votre discipline permettrait de l'améliorer, et la fiche afficherait alors votre nom (ou celui de votre choix) et la date de la relecture. Je peux vous envoyer un petit guide de relecture.
 >
 > Je reste à votre disposition pour toute question, à l'adresse kamalcampus.contact@gmail.com.
 >

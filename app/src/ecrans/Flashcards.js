@@ -15,14 +15,12 @@ import { View, Text, ScrollView, Pressable, useColorScheme, StyleSheet } from 'r
 import { useSombre } from '../useSombre';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme, couleurMatiere } from '../theme';
-import { Bandeau } from '../composants/communs';
 import VisionneuseFiche from '../composants/VisionneuseFiche';
 import BoutonEcouter from '../composants/BoutonEcouter';
 import { parlerSequence } from '../parole';
 import { lectureActive, segmentsTexte } from '../../lib/lecture';
 import { chapitreParId } from '../contenu-index';
 import { useProgression } from '../progression/Contexte';
-import { estRelu } from '../../lib/relecture';
 import { useCartes } from '../useContenu';
 import EtatChargement from '../composants/EtatChargement';
 
@@ -169,10 +167,6 @@ export default function Flashcards({ route, navigation }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.couleur.fond }} edges={['bottom']}>
       <View style={{ flex: 1, padding: t.espace.l }}>
-        {!estRelu(chapitre) && (
-          <Bandeau t={t} texte={'⚠️ Cartes non relues par un professeur. Vérifie avec ton cours.'} />
-        )}
-
         <Text style={{ color: t.couleur.attenue, fontSize: t.police.petite, textAlign: 'center', marginBottom: t.espace.s }}>
           Carte {i + 1} / {cartes.length} · touche la carte pour la retourner
         </Text>

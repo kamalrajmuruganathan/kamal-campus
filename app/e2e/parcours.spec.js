@@ -53,7 +53,7 @@ test('signaler une erreur sur une fiche : la ligne part vers Supabase (simulé)'
   await visible(page.getByLabel('Signaler une erreur', { exact: true })).first().click();
   await visible(page.getByLabel('Décris l’erreur')).fill('Test automatique : coquille dans le deuxième paragraphe.');
   await toucher(page, 'Envoyer');
-  await expect(texte(page, 'Merci ! Ton signalement a été envoyé. Un professeur le lira.')).toBeVisible();
+  await expect(texte(page, 'Merci ! Ton signalement a été envoyé : nous allons le vérifier.')).toBeVisible();
   const envoi = journalSupabase.find((r) => r.methode === 'POST' && r.chemin === '/rest/v1/signalements');
   expect(envoi, 'signalement envoyé').toBeTruthy();
   expect(JSON.parse(envoi.corps)).toMatchObject({ chapitre_id: expect.stringContaining('puissances') });

@@ -10,9 +10,7 @@ import { View, Text, ScrollView, Pressable, useColorScheme, StyleSheet, Activity
 import { useSombre } from '../useSombre';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme, couleurMatiere } from '../theme';
-import { Bandeau } from '../composants/communs';
 import SignalerErreur from '../composants/SignalerErreur';
-import { estRelu, mentionRelecture } from '../../lib/relecture';
 import VisionneuseFiche from '../composants/VisionneuseFiche';
 import BoutonEcouter from '../composants/BoutonEcouter';
 import { lectureActive, segmentsFiche } from '../../lib/lecture';
@@ -50,22 +48,6 @@ export default function Chapitre({ route, navigation }) {
         >
           <Text aria-hidden style={{ fontSize: 24 }}>{estFavori ? '⭐' : '☆'}</Text>
         </Pressable>
-
-        {estRelu(chapitre) ? (
-          <Text style={{ color: t.couleur.succes, fontSize: t.police.petite, paddingHorizontal: t.espace.l, paddingTop: t.espace.s }}>
-            {mentionRelecture(chapitre)}
-          </Text>
-        ) : (
-          <View style={{ padding: t.espace.l, paddingBottom: 0 }}>
-            <Bandeau
-              t={t}
-              texte={
-                '⚠️ Fiche non relue par un professeur. Elle est rédigée à partir du programme officiel, ' +
-                'mais compare avec ton cours avant un contrôle.'
-              }
-            />
-          </View>
-        )}
 
         {lectureActive(chapitre.matiere, chapitre.niveau, profil) && fiche && (
           <View style={{ paddingHorizontal: t.espace.l, paddingTop: t.espace.m }}>

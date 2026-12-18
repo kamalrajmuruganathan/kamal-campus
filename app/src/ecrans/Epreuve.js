@@ -24,7 +24,6 @@ import { Bandeau } from '../composants/communs';
 import VisionneuseFiche from '../composants/VisionneuseFiche';
 import { useProgression } from '../progression/Contexte';
 import { SUJETS, LIBELLES_NIVEAU, LIBELLES_MATIERE } from '../contenu-index';
-import { estRelu } from '../../lib/relecture';
 import { useSujet } from '../useContenu';
 import EtatChargement from '../composants/EtatChargement';
 import { dateLocale } from '../../lib/serie';
@@ -254,12 +253,6 @@ export default function Epreuve({ route, navigation }) {
       <>
         <Text style={{ color: C.texte, fontSize: t.police.grande, fontWeight: '800' }}>{sujet.titre}</Text>
         <Text style={{ color: C.attenue, fontSize: t.police.petite, marginTop: 4 }}>{sousTitre}</Text>
-
-        {!estRelu(sujet) && (
-          <View style={{ marginTop: t.espace.m }}>
-            <Bandeau t={t} texte={'⚠️ Sujet et corrigé non relus par un professeur. À vérifier avant de t’y fier.'} />
-          </View>
-        )}
 
         <Bloc t={t} titre="⏱️ Durée">
           {analyse.duree.minutes ? (

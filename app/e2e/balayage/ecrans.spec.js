@@ -33,7 +33,7 @@ const ECRANS = [
 ];
 
 /** Boutons jamais touchés par le robot (actions définitives ou qui sortent de l'appli). */
-const DANGEREUX = /d[ée]connect|supprim|effac|r[ée]initialis|retirer|refuser|quitter|abandon|partager|imprimer|t[ée]l[ée]charg|sans internet|signaler|envoyer|copier|e-mail|mot de passe|changer de compte|vider|annuler le|^retour$/i;
+const DANGEREUX = /d[ée]connect|supprim|effac|r[ée]initialis|retirer|refuser|quitter|abandon|partager|imprimer|t[ée]l[ée]charg|sans internet|signaler|bloquer|envoyer|copier|e-mail|mot de passe|changer de compte|vider|annuler le|^retour$/i;
 
 const MOTS_INTERDITS = /\bundefined\b|\bNaN\b|\[object Object\]/;
 const extrait = (t, i) => t.slice(Math.max(0, i - 60), i + 60).replace(/\s+/g, ' ').trim();

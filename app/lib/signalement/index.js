@@ -24,7 +24,7 @@ export const TYPES = [
 const IDS_TYPES = new Set(TYPES.map((x) => x.id));
 
 /** Message affiché quand l'envoi a réussi. */
-export const MESSAGE_ENVOYE = 'Merci ! Ton signalement a été envoyé. Un professeur le lira.';
+export const MESSAGE_ENVOYE = 'Merci ! Ton signalement a été envoyé : nous allons le vérifier.';
 /** Message affiché quand l'envoi a échoué (table absente, réseau…) : jamais de plantage. */
 export const MESSAGE_ECHEC = 'Le signalement n’a pas pu être envoyé. Réessaie plus tard.';
 

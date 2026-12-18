@@ -45,7 +45,7 @@ Tous les chiffres ci-dessous sont ceux de l'appli au 30/10/2026 (959 chapitres, 
 
 ## 3. E-mail à un directeur d'école, un chef d'établissement ou un enseignant
 
-**Objet :** Kamal Campus, appli de révision gratuite : présentation et proposition de relecture
+**Objet :** Kamal Campus, appli de révision gratuite : présentation
 
 > Madame, Monsieur,
 >
@@ -62,9 +62,7 @@ Tous les chiffres ci-dessous sont ceux de l'appli au 30/10/2026 (959 chapitres, 
 > n'a aucune donnée d'élève à collecter.
 >
 > En toute transparence : les contenus ont été rédigés avec soin et contrôlés, mais ils n'ont pas encore été
-> validés par des enseignants, et chaque fiche l'indique. Si des membres de votre équipe acceptaient de relire
-> une ou deux fiches de leur discipline, la fiche afficherait « Relu par » suivi du nom de leur choix. Je peux
-> envoyer un guide de relecture très court.
+> validés par des enseignants. Un bouton « Signaler une erreur » permet de nous prévenir en un geste.
 >
 > Présentation détaillée : https://kamalrajmuruganathan.github.io/kamal-campus/parents-et-ecoles.html
 > Essayer l'appli : https://kamalrajmuruganathan.github.io/kamal-campus/app/
@@ -80,6 +78,6 @@ Tous les chiffres ci-dessous sont ceux de l'appli au 30/10/2026 (959 chapitres, 
 ## À ne pas promettre
 
 - Pas de partenariat ni d'agrément de l'Éducation nationale (il n'y en a pas).
-- Pas de « contenus validés par des professeurs » tant qu'aucune fiche n'est marquée relue.
+- Pas de « contenus validés par des professeurs ».
 - L'appli Android / iPhone n'est pas encore dans les magasins d'applications (elle est « en préparation »).
 - Ne pas promettre la gratuité « pour toujours » : dire simplement « gratuite ».

@@ -315,8 +315,7 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   `app/src/composants/ZoomSchema{,.web}.js`, `pageZoomSchema.js`, `preparer-katex.mjs`. Version native écrite, non testée sur téléphone.
 - **« ⚠️ Signaler une erreur »** (fiche, QCM, exercices) → table Supabase `signalements` (insertion seule, aucune lecture par
   l'appli). **Kamal doit exécuter une fois `outils/sql/signalements.sql`** dans Supabase (SQL Editor). Lecture : Table editor.
-- **Relecture par un professeur** : guide `docs/guide-relecture-professeur.md` ; une fiche est relue si `statut: relu` ET
-  `relu_par` (+ `relu_le`) ; l'appli affiche alors « ✅ Relu par …, le … » (`app/lib/relecture`). Ne jamais marquer une fiche relue soi-même.
+- ~~Relecture par un professeur~~ : **retirée le 16/12/2026** à la demande de Kamal (voir § 39).
 - **Lecture à voix haute** : détection de langue par indices (titres français lus en français dans les fiches de langues).
 - **Autocorrection** : comparaisons/encadrements, limites ±∞, égalités de calcul, équations de mise en problème (5e) → 66,8 %.
 - **Publié le 18/10/2026** : PR #9 fusionnée (main `4f86faf`), contrôle qualité et déploiement Pages verts. Tout le § 21 est en ligne
@@ -580,3 +579,19 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   du 09/12 traînait) ; le CI part d'un dossier propre.
 - 14/12 : grand balayage sur la version Cloudflare (`E2E_CIBLE=cloudflare E2E_BALAYAGE=1`) : 190/190 (959 chapitres + tous les écrans), 0 erreur.
   Suite e2e : 82/82 sur les sites en ligne GitHub Pages ET Cloudflare (run e2e.yml 49318376345), 4 933 fichiers identiques.
+- **Publié le 15/12/2026** (PR #28, main `9f2bb20`) : après publication, 4 933 fichiers identiques sur les DEUX sites ; suite en ligne
+  82/82 sur GitHub Pages, 82/82 sur Cloudflare (dont exercices.spec.js réussi au 2e essai : champ de l'exercice 2 pas affiché en 60 s
+  juste après la publication, puis 6 s ; jamais vu en local). Si ça revient dans le contrôle du matin : chercher une lenteur au 1er chargement.
+
+## 39. Fin des chantiers (16/12/2026) — sur `upgrade-sdk57`, non publié
+- **Relecture par un professeur retirée partout** (demande de Kamal) : bandeaux « non relu » et mentions « Relu par » enlevés des
+  écrans, `app/lib/relecture` et `docs/guide-relecture-professeur.md` supprimés ; vitrine/docs : « contenus non validés par des
+  enseignants, le cours de la classe fait foi, bouton Signaler une erreur ». Les champs `reluPar`/`reluLe` restent dans l'index (inutilisés).
+  Message après un signalement : « Merci ! Ton signalement a été envoyé : nous allons le vérifier. »
+- **Modération de la Discussion (règle Apple 1.2, dernier blocage avant les stores)** : SQL `outils/sql/moderation_discussion.sql`
+  APPLIQUÉ par Claude (table `blocages`, `blocage_entre`, policies `msg_insert`/`am_insert` qui refusent un compte bloqué, RPC
+  `bloquer_utilisateur` (supprime aussi l'amitié) et `signaler_message` (destinataire seulement), table `messages_signales` lisible
+  seulement dans le Table editor). Appli : `app/lib/moderation` (motifs, filtre de mots grossiers `contientGrossierete` /
+  `masquerGrossieretes`, mots entiers, sans accents ni lettres répétées), `src/cloud/moderation.js`, Discussion (« ⚠️ Signaler »,
+  « 🚫 Bloquer », envoi refusé si mot grossier, mots reçus masqués), Amis (🚫 sur une demande reçue, « Comptes bloqués » + Débloquer).
+  Test d'écran `e2e/discussion.spec.js`. Le balayage ne touche pas « bloquer ».
