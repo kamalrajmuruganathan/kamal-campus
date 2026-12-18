@@ -582,6 +582,10 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
 - **Publié le 15/12/2026** (PR #28, main `9f2bb20`) : après publication, 4 933 fichiers identiques sur les DEUX sites ; suite en ligne
   82/82 sur GitHub Pages, 82/82 sur Cloudflare (dont exercices.spec.js réussi au 2e essai : champ de l'exercice 2 pas affiché en 60 s
   juste après la publication, puis 6 s ; jamais vu en local). Si ça revient dans le contrôle du matin : chercher une lenteur au 1er chargement.
+- **Contrôle du matin rouge du 15 au 18/12 (corrigé le 18/12, sur `upgrade-sdk57`)** : (1) `sitemap.xml` portait la date de la
+  construction → le site reconstruit le matin différait du site en ligne ; la date est maintenant celle du dernier commit
+  (`dateDuSite()` dans `outils/generer-vitrine-classes.mjs`). (2) GitHub Pages répondait « HTTP 429 » (trop de requêtes depuis les
+  machines GitHub) : `verifier-site-en-ligne.mjs` patiente (Retry-After) et ne fait plus que 8 demandes à la fois.
 
 ## 39. Fin des chantiers (16/12/2026) — PUBLIÉ le 18/12/2026 (PR #29, main `d207d73`)
 - **Relecture par un professeur retirée partout** (demande de Kamal) : bandeaux « non relu » et mentions « Relu par » enlevés des

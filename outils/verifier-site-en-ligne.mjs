@@ -42,14 +42,30 @@ export function adresseDe(base, rel) {
 
 const empreinte = (octets) => createHash('sha256').update(octets).digest('hex');
 
-/** Demande un fichier (en contournant les caches) ; nouvelle tentative si le réseau flanche. */
+/** Attente demandée par l'hébergeur après un « 429 Too Many Requests » (en-tête Retry-After), bornée à 2 min. */
+export function attenteApres429(retryAfter, essai) {
+  const s = Number(retryAfter);
+  const secondes = retryAfter != null && retryAfter !== '' && Number.isFinite(s) && s >= 0 ? s : 5 * essai;
+  return Math.min(secondes, 120) * 1000;
+}
+
+/**
+ * Demande un fichier (en contournant les caches) ; nouvelle tentative si le réseau flanche.
+ * GitHub Pages répond « 429 » quand on demande trop de fichiers d'un coup (contrôle quotidien) : on patiente alors.
+ */
 async function telecharger(url, essais = 4) {
   const u = new URL(url);
   u.searchParams.set('verif', Date.now().toString(36));
-  for (let i = 1; ; i += 1) {
+  for (let i = 1, limites = 0; ; i += 1) {
     try {
       const r = await fetch(u, { redirect: 'follow', headers: { 'cache-control': 'no-cache' } });
       const octets = Buffer.from(await r.arrayBuffer());
+      if (r.status === 429 && limites < 10) {
+        limites += 1;
+        i -= 1;
+        await new Promise((ok) => setTimeout(ok, attenteApres429(r.headers.get('retry-after'), limites)));
+        continue;
+      }
       if (r.status >= 500 && i < essais) throw new Error(`HTTP ${r.status}`);
       return { status: r.status, octets };
     } catch (e) {
@@ -83,7 +99,7 @@ async function verifierLot(dossier, base, liste, simultanes) {
  * Compare tout le site. Options : attendre (s), seulement (préfixe), cloudflare, simultanes, journal (fonction).
  * Renvoie { verifies, problemes }.
  */
-export async function verifierSiteEnLigne(dossier, base, { attendre = 600, seulement = '', cloudflare = false, simultanes = 24, journal = console.log } = {}) {
+export async function verifierSiteEnLigne(dossier, base, { attendre = 600, seulement = '', cloudflare = false, simultanes = 8, journal = console.log } = {}) {
   if (!/^https?:\/\/[^/]+\/(?:[^?#]*\/)?$/.test(base)) throw new Error(`Adresse attendue en https://…/ (avec la barre finale) : ${base}`);
   const tous = fichiersDuSite(dossier).filter((f) => f.startsWith(seulement));
   if (!tous.length) throw new Error(`Aucun fichier à vérifier dans ${dossier}`);

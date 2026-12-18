@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fichiersDuSite, adresseDe, verifierSiteEnLigne } from '../../outils/verifier-site-en-ligne.mjs';
+import { fichiersDuSite, adresseDe, verifierSiteEnLigne, attenteApres429 } from '../../outils/verifier-site-en-ligne.mjs';
 
 function creerSite() {
   const d = mkdtempSync(join(tmpdir(), 'kc-site-'));
@@ -69,6 +69,34 @@ test('fichier manquant en ligne ou contenu ancien : signalés', async () => {
     assert.match(motifs['app/donnees/a b.json'], /HTTP 404/);
     assert.match(motifs['app/assets/node_modules/fleche.png'], /HTTP 404.*node_modules/);
     assert.equal(motifs['app/index.html'], undefined);
+  } finally {
+    serveur.close();
+  }
+});
+
+test('hébergeur qui limite (HTTP 429) : on patiente puis on redemande, sans signaler de problème', async () => {
+  assert.equal(attenteApres429('3', 1), 3000);
+  assert.equal(attenteApres429('0', 1), 0);
+  assert.equal(attenteApres429(null, 2), 10000);
+  assert.equal(attenteApres429('9999', 1), 120000);
+  const d = creerSite();
+  const fichiers = { '/': '<title>Vitrine</title>', '/app/': '<title>Appli</title>', '/app/sw.js': 'cache v1', '/app/donnees/a b.json': '{"x":1}' };
+  const dejaLimite = new Set();
+  const serveur = createServer((req, res) => {
+    const chemin = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (!dejaLimite.has(chemin)) {
+      dejaLimite.add(chemin);
+      return res.writeHead(429, { 'retry-after': '0' }).end('trop de requêtes');
+    }
+    if (chemin in fichiers) res.writeHead(200).end(fichiers[chemin]);
+    else res.writeHead(404).end('introuvable');
+  });
+  await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok));
+  try {
+    const base = `http://127.0.0.1:${serveur.address().port}/`;
+    const r = await verifierSiteEnLigne(d, base, { attendre: 0, seulement: 'app/d', journal: () => {} });
+    assert.deepEqual(r.problemes, []);
+    assert.equal(r.verifies, 1);
   } finally {
     serveur.close();
   }
