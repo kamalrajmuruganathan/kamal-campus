@@ -18,6 +18,7 @@
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { reglesDuNiveau } from '../app/lib/orthographe/index.js';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -637,7 +638,19 @@ Sitemap: ${URL_SITE}sitemap.xml
 `;
 }
 
-export function generer(sortie, date = new Date().toISOString().slice(0, 10)) {
+/**
+ * Date du plan du site : celle du dernier commit (et non le jour de la construction), pour que deux constructions du
+ * même commit donnent le même sitemap.xml (le contrôle quotidien compare le site en ligne à une nouvelle construction).
+ */
+export function dateDuSite() {
+  try {
+    const d = execFileSync('git', ['log', '-1', '--format=%cs'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  } catch { /* pas de git : date du jour */ }
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function generer(sortie, date = dateDuSite()) {
   mkdirSync(sortie, { recursive: true });
   const libelles = lireLibelles();
   const bilan = [];
