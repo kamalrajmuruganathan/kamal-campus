@@ -372,8 +372,8 @@ Autres rubriques de « Contenu de l'appli » : **Annonces** → Non ; **Accès �
    - **c. Réserver la Discussion aux élèves à partir de la 4e** (ou avec l'accord du parent via l'espace parent).
 2. **Compte obligatoire dès l'ouverture** : prévoir un jour un mode « sans compte » (progression gardée sur le
    téléphone seulement) réduirait le risque de refus chez Apple et éviterait de demander un e-mail aux plus jeunes.
-3. **Accord parental des moins de 15 ans** : aujourd'hui seulement demandé par écrit. Une case « J'ai l'accord de
-   mon parent » à l'inscription serait un minimum.
+3. **Accord parental des moins de 15 ans** → **fait (18/12/2026)** : case obligatoire à l'inscription « J’ai 15 ans ou plus,
+   ou un parent est d’accord pour que je crée ce compte. » (sans elle, le compte n'est pas créé ; test `e2e/inscription.spec.js`).
 4. **Politique de confidentialité** : compléments de la partie 5.
 5. **Identifiant `fr.kamalcampus.app`** : définitif après le premier envoi.
 

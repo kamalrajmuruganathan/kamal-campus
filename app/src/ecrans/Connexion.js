@@ -57,6 +57,8 @@ export default function Connexion() {
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState(erreurLien || '');
   const [info, setInfo] = useState('');
+  // Inscription : 15 ans ou plus, ou accord d'un parent (RGPD en France : consentement seul à partir de 15 ans).
+  const [accordParent, setAccordParent] = useState(false);
   const refMdp = useRef(null);
 
   const inscription = mode === 'inscription';
@@ -119,6 +121,7 @@ export default function Connexion() {
     const mail = email.trim();
     if (!mail || !mdp) { setErreur('Renseigne ton email et ton mot de passe.'); return; }
     if (inscription && mdp.length < 6) { setErreur('Le mot de passe doit faire au moins 6 caractères.'); return; }
+    if (inscription && !accordParent) { setErreur('Coche la case : si tu as moins de 15 ans, demande d’abord l’accord d’un parent.'); return; }
 
     setEnCours(true);
     try {
@@ -270,7 +273,22 @@ export default function Connexion() {
                   >
                     <Text style={{ color: c.bleu, fontSize: 14, fontWeight: '600' }}>Mot de passe oublié ?</Text>
                   </Pressable>
-                ) : null}
+                ) : (
+                  <Pressable
+                    testID="accord-parent"
+                    onPress={() => setAccordParent((v) => !v)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: accordParent }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, minHeight: 44 }}
+                  >
+                    <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: accordParent ? c.bleu : c.trait, backgroundColor: accordParent ? c.bleu : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                      {accordParent ? <Text aria-hidden style={{ color: sombre ? '#0d1725' : '#fff', fontWeight: '900', fontSize: 15 }}>✓</Text> : null}
+                    </View>
+                    <Text style={{ flex: 1, color: c.encre, fontSize: 14, lineHeight: 20 }}>
+                      J’ai 15 ans ou plus, ou un parent est d’accord pour que je crée ce compte.
+                    </Text>
+                  </Pressable>
+                )}
               </>
             ) : null}
 

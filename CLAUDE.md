@@ -599,3 +599,9 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   `masquerGrossieretes`, mots entiers, sans accents ni lettres répétées), `src/cloud/moderation.js`, Discussion (« ⚠️ Signaler »,
   « 🚫 Bloquer », envoi refusé si mot grossier, mots reçus masqués), Amis (🚫 sur une demande reçue, « Comptes bloqués » + Débloquer).
   Test d'écran `e2e/discussion.spec.js`. Le balayage ne touche pas « bloquer ».
+
+## 40. Suite du 18/12/2026 — sur `upgrade-sdk57`, non publié
+- Contrôle du matin réparé (voir fin du § 38).
+- **Inscription** : case obligatoire « J’ai 15 ans ou plus, ou un parent est d’accord pour que je crée ce compte. » (`Connexion.js`,
+  testID `accord-parent`, rôle checkbox) ; test d'écran `e2e/inscription.spec.js`. Fiche des stores, point 3 : fait.
+- Contrôles : `npm test` 1 359 OK ; e2e 86/86 (GitHub Pages) et 86/86 (Cloudflare).
