@@ -583,7 +583,7 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   82/82 sur GitHub Pages, 82/82 sur Cloudflare (dont exercices.spec.js réussi au 2e essai : champ de l'exercice 2 pas affiché en 60 s
   juste après la publication, puis 6 s ; jamais vu en local). Si ça revient dans le contrôle du matin : chercher une lenteur au 1er chargement.
 
-## 39. Fin des chantiers (16/12/2026) — sur `upgrade-sdk57`, non publié
+## 39. Fin des chantiers (16/12/2026) — PUBLIÉ le 18/12/2026 (PR #29, main `d207d73`)
 - **Relecture par un professeur retirée partout** (demande de Kamal) : bandeaux « non relu » et mentions « Relu par » enlevés des
   écrans, `app/lib/relecture` et `docs/guide-relecture-professeur.md` supprimés ; vitrine/docs : « contenus non validés par des
   enseignants, le cours de la classe fait foi, bouton Signaler une erreur ». Les champs `reluPar`/`reluLe` restent dans l'index (inutilisés).
