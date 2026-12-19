@@ -59,8 +59,9 @@ Gmail accepte environ 500 envois par jour : largement assez pour démarrer.
 ## 4. Adresse du site (pour les liens des e-mails)
 
 Authentication → **URL Configuration** :
-- « Site URL » : `https://kamalrajmuruganathan.github.io/kamal-campus/app/` (et non plus l'ancienne adresse Netlify) ;
-- « Redirect URLs » → **Add URL** : la même adresse, puis **Save**.
+- « Site URL » : `https://kamal-campus.pages.dev/app/` ;
+- « Redirect URLs » : `https://kamal-campus.pages.dev/**`.
+**Fait par Kamal le 19/12/2026** (l'ancienne adresse github.io redirige vers Cloudflare).
 
 Si un e-mail contient encore un lien au lieu d'un code, l'appli s'ouvre alors sur « Choisis ton nouveau mot de passe ».
 Un lien expiré ou déjà utilisé affiche « Ce lien a expiré ou a déjà servi » et propose un nouveau code.
