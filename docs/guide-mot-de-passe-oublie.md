@@ -1,5 +1,10 @@
 # Mot de passe oublié : réglages Supabase (à faire une fois)
 
+> **État au 19/12/2026** : SMTP Gmail fait (§ 3) et testé : l'e-mail arrive (expéditeur « Kamal Campus »), le lien ouvre
+> « Choisis ton nouveau mot de passe » sur kamal-campus.pages.dev. Reste à faire **sur un ordinateur** (sur téléphone,
+> le cadre du message refuse le collage) : § 2 (modèle en français avec le code), § 1 (600 s), limite d'envoi (§ 3, point 4).
+> Tant que le § 2 n'est pas fait, l'e-mail est en anglais avec un lien : ça marche quand même.
+
 Dans l'appli, « Mot de passe oublié ? » envoie un **code provisoire** par e-mail. L'élève le tape et choisit un
 nouveau mot de passe. Le code est valable 10 minutes et ne sert qu'une fois.
 

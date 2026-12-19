@@ -614,3 +614,7 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   (vérifié dans Chromium : accueil, app/, parents-et-ecoles.html, reviser-3e.html) ; `app/sw.js` d'adieu en place.
   Le job `en-ligne` github du contrôle quotidien est désormais sauté (ACTIF=false). **Adresse à partager : https://kamal-campus.pages.dev/**
 - Contrôle du matin du 19/12 : vert sur les deux sites (avant la redirection).
+- **19/12 : mot de passe oublié en état de marche.** Kamal a activé la validation en deux étapes de kamalcampus.contact@gmail.com,
+  créé un mot de passe d'application et réglé le SMTP Gmail dans Supabase. Test : e-mail reçu en 1 min (expéditeur « Kamal Campus »),
+  le lien ouvre « Choisis ton nouveau mot de passe » sur pages.dev. Reste (sur ordinateur) : modèle français avec `{{ .Token }}`,
+  OTP 600 s, limite d'envoi 30/h (voir `docs/guide-mot-de-passe-oublie.md`).
