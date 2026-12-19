@@ -193,6 +193,22 @@ export default function Accueil({ navigation }) {
           <Text accessibilityRole="header" aria-level={1} style={{ color: t.couleur.texte, fontSize: t.police.titre, fontWeight: '700', flexShrink: 1 }}>
             {onglet !== 'accueil' ? TITRES[onglet] : profil.prenom ? L('home.salut', { prenom: profil.prenom }) : 'Kamal Campus'}
           </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {/* Mon compte : toujours visible en haut (déconnexion, mot de passe) */}
+          <Pressable
+            testID="bouton-compte"
+            onPress={() => navigation.navigate('Profil', { section: 'compte' })}
+            accessibilityRole="button"
+            accessibilityLabel="Mon compte"
+            style={({ pressed }) => ({
+              flexDirection: 'row', alignItems: 'center', gap: 6,
+              backgroundColor: t.couleur.surface, borderColor: t.couleur.trait, borderWidth: 1,
+              borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, minHeight: 44, opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <Text aria-hidden style={{ fontSize: 16 }}>👤</Text>
+            <Text style={{ color: t.couleur.texte, fontWeight: '700', fontSize: t.police.petite }}>Compte</Text>
+          </Pressable>
           {/* Amis : toujours visible en haut de l'accueil, avec le nombre de demandes reçues */}
           <Pressable
             onPress={() => navigation.navigate('Amis')}
@@ -212,6 +228,7 @@ export default function Accueil({ navigation }) {
               </View>
             )}
           </Pressable>
+          </View>
         </View>
 
         {onglet !== 'accueil' ? (

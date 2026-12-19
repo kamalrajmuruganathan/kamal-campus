@@ -6,7 +6,7 @@
  */
 
 import { useTheme } from '../useTheme';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useColorScheme } from 'react-native';
 import { useSombre } from '../useSombre';
 import { View, Text, ScrollView, Pressable, Alert, StyleSheet } from 'react-native';
@@ -86,13 +86,21 @@ function Case({ t, valeur, libelle }) {
   );
 }
 
-export default function Profil({ navigation }) {
+export default function Profil({ navigation, route }) {
   const t = useTheme();
   const { profil, reinitialiser, definirReglages } = useProgression();
   const { seDeconnecter, utilisateur, changerMotDePasse } = useAuth();
   const [changeMdp, setChangeMdp] = useState(false);
   const [mdpChange, setMdpChange] = useState(false);
   const [admin, setAdmin] = useState(false);
+  // Ouvert depuis le bouton « Compte » de l'accueil : on descend directement au cadre Compte.
+  const defilement = useRef(null);
+  const versCompte = route?.params?.section === 'compte';
+  const placerCompte = (e) => {
+    if (!versCompte) return;
+    const y = e.nativeEvent.layout.y;
+    setTimeout(() => defilement.current?.scrollTo({ y: Math.max(0, y - 16), animated: false }), 0);
+  };
   useEffect(() => {
     let vivant = true;
     estAdministrateur().then((ok) => { if (vivant) setAdmin(ok); });
@@ -172,7 +180,7 @@ export default function Profil({ navigation }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.couleur.fond }} edges={['bottom']}>
-      <ScrollView contentContainerStyle={{ padding: t.espace.l, paddingBottom: t.espace.xxl }}>
+      <ScrollView ref={defilement} contentContainerStyle={{ padding: t.espace.l, paddingBottom: t.espace.xxl }}>
         {/* Bloc niveau */}
         <View
           style={{
@@ -857,7 +865,7 @@ export default function Profil({ navigation }) {
           </>
         )}
         {/* Compte connecté */}
-        <View style={{ marginTop: t.espace.xl, padding: t.espace.m, backgroundColor: t.couleur.surface, borderRadius: t.rayon.m }}>
+        <View testID="cadre-compte" onLayout={placerCompte} style={{ marginTop: t.espace.xl, padding: t.espace.m, backgroundColor: t.couleur.surface, borderRadius: t.rayon.m }}>
           <Text style={{ color: t.couleur.texte, fontSize: t.police.normale, fontWeight: '650' }}>Compte</Text>
           {utilisateur?.email ? (
             <Text style={{ color: t.couleur.attenue, fontSize: t.police.minuscule, marginTop: 2 }}>

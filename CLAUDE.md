@@ -618,3 +618,6 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
   créé un mot de passe d'application et réglé le SMTP Gmail dans Supabase. Test : e-mail reçu en 1 min (expéditeur « Kamal Campus »),
   le lien ouvre « Choisis ton nouveau mot de passe » sur pages.dev. Reste (sur ordinateur) : modèle français avec `{{ .Token }}`,
   OTP 600 s, limite d'envoi 30/h (voir `docs/guide-mot-de-passe-oublie.md`).
+- **Bouton « 👤 Compte »** (19/12, non publié) en haut de l'accueil, à côté de « 👥 Amis » : ouvre Ma progression directement sur le
+  cadre Compte (`navigate('Profil', { section: 'compte' })`, défilement dans `Profil.js`) → Se déconnecter / changer de mot de passe.
+  Test d'écran `e2e/compte.spec.js`.
