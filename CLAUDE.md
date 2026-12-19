@@ -605,3 +605,12 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
 - **Inscription** : case obligatoire « J’ai 15 ans ou plus, ou un parent est d’accord pour que je crée ce compte. » (`Connexion.js`,
   testID `accord-parent`, rôle checkbox) ; test d'écran `e2e/inscription.spec.js`. Fiche des stores, point 3 : fait.
 - Contrôles : `npm test` 1 359 OK ; e2e 86/86 (GitHub Pages) et 86/86 (Cloudflare).
+
+## 41. Déménagement terminé : Cloudflare est l'adresse officielle (19/12/2026)
+- Kamal a réglé Supabase (Site URL `https://kamal-campus.pages.dev/app/`, Redirect URL `https://kamal-campus.pages.dev/**`, github.io
+  gardé) et testé la connexion sur pages.dev : « tout marche ». Il a créé la variable du dépôt `KC_REDIRECTION=https://kamal-campus.pages.dev/`
+  (le proxy de la session refuse l'API des variables : c'est Kamal qui la règle, lien direct `…/settings/variables/actions/new`).
+- pages.yml relancé (run 50483890100) : l'ancienne adresse github.io renvoie chaque page vers le même chemin sur pages.dev
+  (vérifié dans Chromium : accueil, app/, parents-et-ecoles.html, reviser-3e.html) ; `app/sw.js` d'adieu en place.
+  Le job `en-ligne` github du contrôle quotidien est désormais sauté (ACTIF=false). **Adresse à partager : https://kamal-campus.pages.dev/**
+- Contrôle du matin du 19/12 : vert sur les deux sites (avant la redirection).
