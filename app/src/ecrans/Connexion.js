@@ -13,7 +13,7 @@ import {
 import { useAuth } from '../cloud/AuthContexte';
 import {
   nettoyerCode, codeValide, emailPlausible, verifierNouveauMotDePasse, traduireErreurRecuperation,
-  VALIDITE_MINUTES, DELAI_RENVOI_S, MDP_MIN,
+  DELAI_RENVOI_S, MDP_MIN,
 } from '../../lib/motDePasse';
 import FormulaireNouveauMotDePasse from '../composants/FormulaireNouveauMotDePasse';
 import LiensConfidentialite from '../composants/LiensConfidentialite';
@@ -65,7 +65,7 @@ export default function Connexion() {
   const refNouveau = useRef(null);
   const refConfirmation = useRef(null);
 
-  // Compte à rebours avant « Renvoyer un code » (Supabase refuse un nouvel envoi avant 60 s).
+  // Compte à rebours avant « Renvoyer l’e-mail » (Supabase refuse un nouvel envoi avant 60 s).
   useEffect(() => {
     if (attente <= 0) return undefined;
     const id = setTimeout(() => setAttente((a) => a - 1), 1000);
@@ -87,7 +87,7 @@ export default function Connexion() {
       setCode(''); setNouveau(''); setConfirmation('');
       setMode('code');
       setAttente(DELAI_RENVOI_S);
-      setInfo(`Si un compte existe avec l’adresse ${mail}, un code provisoire vient d’y être envoyé. Il est valable ${VALIDITE_MINUTES} minutes. Pense à regarder dans les courriers indésirables.`);
+      setInfo(`Si un compte existe avec l’adresse ${mail}, un e-mail vient d’y être envoyé. Pense à regarder dans les courriers indésirables.`);
     } catch {
       setErreur('Problème de réseau. Réessaie.');
     } finally {
@@ -168,8 +168,8 @@ export default function Connexion() {
   let sousTitre = inscription
     ? 'Crée ton compte : ta progression sera synchronisée du téléphone au PC.'
     : 'Connecte-toi pour retrouver ta progression sur tous tes écrans.';
-  if (oubli) sousTitre = `Indique l’e-mail de ton compte : tu recevras un code provisoire, valable ${VALIDITE_MINUTES} minutes, pour choisir un nouveau mot de passe.`;
-  if (etapeCode) sousTitre = 'Tape le code reçu par e-mail, puis choisis ton nouveau mot de passe.';
+  if (oubli) sousTitre = `Indique l’e-mail de ton compte : tu recevras un e-mail pour choisir un nouveau mot de passe.`;
+  if (etapeCode) sousTitre = 'Ouvre l’e-mail reçu : s’il contient un lien, touche-le ; s’il contient un code, tape-le ici, puis choisis ton nouveau mot de passe.';
 
   // Arrivée par le lien « Reset password » de l'e-mail : la session est ouverte, il reste à choisir
   // le nouveau mot de passe.
@@ -206,7 +206,7 @@ export default function Connexion() {
 
   let titreBouton = inscription ? 'Créer mon compte' : 'Se connecter';
   let action = valider;
-  if (oubli) { titreBouton = 'Recevoir un code'; action = demanderCode; }
+  if (oubli) { titreBouton = 'Recevoir l’e-mail'; action = demanderCode; }
   if (etapeCode) { titreBouton = 'Changer mon mot de passe'; action = changerMotDePasse; }
 
   return (
@@ -294,7 +294,7 @@ export default function Connexion() {
 
             {etapeCode ? (
               <>
-                <Etiquette>CODE REÇU PAR E-MAIL</Etiquette>
+                <Etiquette>CODE REÇU PAR E-MAIL (S’IL Y EN A UN)</Etiquette>
                 <TextInput
                   value={code}
                   accessibilityLabel="Code reçu par e-mail"
@@ -362,9 +362,9 @@ export default function Connexion() {
               <Lien
                 onPress={demanderCode}
                 desactive={enCours || attente > 0}
-                label={attente > 0 ? `Renvoyer un code, possible dans ${attente} secondes` : 'Renvoyer un code'}
+                label={attente > 0 ? `Renvoyer l’e-mail, possible dans ${attente} secondes` : 'Renvoyer l’e-mail'}
               >
-                {attente > 0 ? `Renvoyer un code (dans ${attente} s)` : 'Renvoyer un code'}
+                {attente > 0 ? `Renvoyer l’e-mail (dans ${attente} s)` : 'Renvoyer l’e-mail'}
               </Lien>
             ) : null}
           </View>

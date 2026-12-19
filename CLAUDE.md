@@ -621,3 +621,8 @@ Règle : **le programme officiel (docs/programme-*.txt) fait foi**, puis la fich
 - **Bouton « 👤 Compte »** (19/12, non publié) en haut de l'accueil, à côté de « 👥 Amis » : ouvre Ma progression directement sur le
   cadre Compte (`navigate('Profil', { section: 'compte' })`, défilement dans `Profil.js`) → Se déconnecter / changer de mot de passe.
   Test d'écran `e2e/compte.spec.js`.
+- **Test complet du mot de passe oublié réussi par Kamal (19/12)** : e-mail → lien → nouveau mot de passe → reconnexion.
+- **Textes « Mot de passe oublié » (19/12, non publié)** : l'e-mail actuel contient un LIEN (modèle anglais), pas de code →
+  `Connexion.js` dit « Ouvre l’e-mail reçu : s’il contient un lien, touche-le ; s’il contient un code, tape-le ici… »,
+  boutons « Recevoir l’e-mail » / « Renvoyer l’e-mail », étiquette « CODE REÇU PAR E-MAIL (S’IL Y EN A UN) » ;
+  `lib/motDePasse` : « Demande un nouvel e-mail ci-dessous ». Valable que le modèle contienne un lien ou `{{ .Token }}`.

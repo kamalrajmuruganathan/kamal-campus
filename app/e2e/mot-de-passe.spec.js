@@ -43,10 +43,10 @@ test('mot de passe oublié : code provisoire puis nouveau mot de passe', async (
   await page.getByText('Mot de passe oublié ?').click();
   await expect(page.getByRole('heading', { name: 'Mot de passe oublié' })).toBeVisible();
   await page.getByLabel('Adresse e-mail').fill('eleve.test@example.com');
-  await page.getByText('Recevoir un code', { exact: true }).click();
-  await expect(page.getByText(/valable 10 minutes/).last()).toBeVisible();
+  await page.getByText('Recevoir l’e-mail', { exact: true }).click();
+  await expect(page.getByText(/un e-mail vient d’y être envoyé/).last()).toBeVisible();
   expect(journal.some((j) => j.chemin.endsWith('/recover') && j.corps.includes('eleve.test@example.com'))).toBe(true);
-  await expect(page.getByText(/Renvoyer un code \(dans \d+ s\)/)).toBeVisible();
+  await expect(page.getByText(/Renvoyer l’e-mail \(dans \d+ s\)/)).toBeVisible();
   if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/mdp-2-code.png`, fullPage: true });
 
   // Mots de passe différents : refusé avant tout envoi.
@@ -96,5 +96,5 @@ test('lien de l’e-mail expiré : message clair et demande d’un nouveau code'
   await page.goto(`${APPLI}#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired`);
   await expect(page.getByRole('heading', { name: 'Mot de passe oublié' })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/Ce lien a expiré ou a déjà servi/)).toBeVisible();
-  await expect(page.getByText('Recevoir un code', { exact: true })).toBeVisible();
+  await expect(page.getByText('Recevoir l’e-mail', { exact: true })).toBeVisible();
 });

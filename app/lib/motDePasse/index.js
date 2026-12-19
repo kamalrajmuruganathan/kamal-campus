@@ -51,8 +51,8 @@ export function analyserLienAuth(adresse) {
   if (p.error || p.error_code) {
     const code = String(p.error_code || p.error).toLowerCase();
     const erreur = code.includes('expired') || /expired|invalid/i.test(p.error_description || '')
-      ? 'Ce lien a expiré ou a déjà servi. Demande un nouveau code ci-dessous.'
-      : 'Ce lien ne fonctionne pas. Demande un nouveau code ci-dessous.';
+      ? 'Ce lien a expiré ou a déjà servi. Demande un nouvel e-mail ci-dessous.'
+      : 'Ce lien ne fonctionne pas. Demande un nouvel e-mail ci-dessous.';
     return { recuperation: false, erreur };
   }
   return { recuperation: p.type === 'recovery' && !!p.access_token, erreur: '' };
